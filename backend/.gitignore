@@ -1,0 +1,20 @@
+#environment
+.env
+.env.*
+
+#dependencies
+/node_modules
+
+#IDE
+.vscode/
+.idea/
+
+#local certs
+*.crt
+*.key
+*.pem
+
+#tempfiles
+*.log
+tmp/
+temp/

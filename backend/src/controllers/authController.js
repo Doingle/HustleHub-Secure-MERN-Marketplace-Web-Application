@@ -3,18 +3,31 @@
 //-----------------------------------------------------------
 
 //-----------------------------------------------------------
-//HTTP request handlers for authentication
+//HTTP request handlers for authentication, still to impl https with certs!!!!
+const authService = require('../services/authService');
 
-const register = (req, res) => {
-    res.status(201).json({ message: "Registration endpoint worked" });
+async function register(req, res, next) {
+    try {
+        const { email, password } = req.body;
+        const user = await authService.registerUser(email, password);
+        res.status(201).json({ message: 'User registered', user });
+    } catch (err) {
+        next(err);
+    }
 }
 
-const login = (req, res) => {
-    res.status(200).json({ message: "Login endpoint worked" });
+async function login(req, res, next) {
+    try {
+        const { email, password } = req.body;
+        const { token, user } = await authService.loginUser(email, password);
+        res.status(200).json({ message: 'Login successful', token, user });
+    } catch (err) {
+        next(err);
+    }
 }
 
-const getCurrentUser = (req, res) => {
-    res.status(200).json({ message: "Get current user endpoint worked" });
+function getCurrentUser (req, res) => {
+    res.status(200).json({user: req.user});
 }
 
 module.exports = { register, login, getCurrentUser };

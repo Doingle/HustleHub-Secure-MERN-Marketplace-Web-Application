@@ -7,7 +7,7 @@
   <p align="center">
     INSY7314 Repo for HustleHub+, a secure online marketplace
     <br />
-    <a href="https://github.com/insy7314/hustlehub"><strong>Explore the docs »</strong></a>
+    <a href="https://github.com/EMWCCN/insy7314-2026-g1-insy7314-2026-hustlehub-plus-part1-st10449392.git"><strong>Explore the docs »</strong></a>
     <br />
     <br />
   </p>

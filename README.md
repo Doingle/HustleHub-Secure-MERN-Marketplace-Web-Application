@@ -64,7 +64,7 @@
   <li><a href="#input-validation-and-error-handling">Input Validation and Error Handling</a></li>
   <li><a href="#code-structure">Code Structure</a></li>
   <li><a href="#postman-testing">Postman Testing</a></li>
-  <li><a href="#demonstration-video">Demonstration Video</a></li>
+  <li><a href="#video-demonstration">Video Demonstration</a></li>
   <li><a href="#references">References</a></li>
 </ol>
 
@@ -103,8 +103,14 @@ The following parts will focus on expanding this into a full marketplace with fu
 The API currently exposes an authentication slice under `/api/auth`, built with a layered structure (`routes` → `controllers` → `services` → `models`), plus a `GET /api/health` check.
 
 ### Login
+* `POST /api/auth/login` accepts an `email` and `password`.
+* The service looks up the user, compares the submitted password against the stored hash, and if succesful issues a signed JWT along with basic user info (`id`, `email`).
+* If the email isn't registered *or* the password is incorrect, the API returns the same generic `401 "Wrong email or password"` response either way, so a failed attempt doesn't show which part was incorrect.
 
 ### Register
+* `POST /api/auth/register` accepts an `email` and `password`.
+* Returns `409 Conflict` if the email is already registered.
+* Hashes the password before it's stored, plaintext passwords are never kept as is, and responds with only the new user's `id` and `email`.
 
 ### Password and Security
 
@@ -116,6 +122,21 @@ The API currently exposes an authentication slice under `/api/auth`, built with 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Input Validation & Error Handling
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Code Structure
+The backend follows a layered structure so each part of a request has a single responsibility:
+* `routes/` — defines HTTP endpoints and wires them to middleware and controllers (`authRoutes.js`).
+* `controllers/` — handles the request/response cycle and delegates the actual work to services (`authController.js`).
+* `services/` — business logic for registration and login (`authService.js`).
+* `models/` — the current in-memory user store (`userModel.js`), standing in for the database until it's introduced.
+* `middleware/` — authentication (`authMiddleware.js`) and centralized error handling (`errorMiddleware.js`).
+* `validation/` — request validation schemas (`authValidation.js`).
+* `utils/` — supporting helpers for password hashing (`password.js`) and JWT signing/verification (`jwt.js`).
+* `config/` — reserved for environment/app configuration as it's introduced.
+  
+This separation keeps a route from talking to the database directly, and means validation and error handling are applied consistently rather than duplicated per endpoint.
+
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Postman Testing

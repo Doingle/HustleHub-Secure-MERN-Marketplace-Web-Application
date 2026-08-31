@@ -117,6 +117,27 @@ The API  exposes an authentication slice under `/api/auth`, built with a layered
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## HTTPS Implementation
+The server can run over HTTPS locally using a self-signed SSL certificate, so traffic between client and server is encrypted even in local development.
+
+### Generating a local certificate
+Run this from inside `backend/` — it creates `key.pem` and `cert.pem` there, which `server.js` reads automatically. These files are gitignored, so **every dev and marker needs to generate their own.**
+
+**macOS / Linux / Git Bash:**
+```bash
+openssl req -x509 -newkey rsa:2048 -keyout key.pem -out cert.pem -days 365 -nodes -subj "/CN=localhost"
+```
+**Windows Powershell (if `openssl` isn't on your PATH):**
+```bash
+& "C:\Program Files\Git\usr\bin\openssl.exe" req -x509 -newkey rsa:2048 -keyout key.pem -out cert.pem -days 365 -nodes -subj "/CN=localhost"
+```
+***Git Bash on Windows, if you get a `subject name is expected to be in the format...` error, prefix the command:
+```bash
+MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -keyout key.pem -out cert.pem -days 365 -nodes -subj "/CN=localhost"
+```
+### Running with HTTPS enabled
+- Set `USE_HTTPS=true` in your `.env` file (defaults to plain HTTP if unset).
+- Start sever as per usual, you should see `Active: HustleHub is running on port <PORT> with HTTPS` in your console.
+- If you visit `https://localhost:3000` you will see a "not trusted" warning by your browser, which is expected for a  self-signed certificate, it is safe to proceed for local testing.
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Input Validation & Error Handling

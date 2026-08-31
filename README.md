@@ -1,8 +1,10 @@
 # insy7314-2026-g1-insy7314-2026-hustlehub-plus-part1-st10449392
 <div align="center">
   <a href="https://github.com/insy7314/hustlehube">
-    <img src="images/logo.png" alt="Logo" width="80" height="80">
+    <img src="images/logo.png" alt="Logo" width="120" height="120">
   </a>
+
+  <h3 align="center">HustleHub+</h3>
 </div>
 
 ## Team Members

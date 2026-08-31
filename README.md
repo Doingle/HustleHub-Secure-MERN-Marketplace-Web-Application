@@ -7,8 +7,6 @@
   <p align="center">
     INSY7314 Repo for HustleHub+, a secure online marketplace
     <br />
-    <a href="https://github.com/EMWCCN/insy7314-2026-g1-insy7314-2026-hustlehub-plus-part1-st10449392.git"><strong>Explore the docs »</strong></a>
-    <br />
     <br />
   </p>
 </div>
@@ -100,7 +98,7 @@ The following parts will focus on expanding this into a full marketplace with fu
 
 
 ## API Functionality 
-The API currently exposes an authentication slice under `/api/auth`, built with a layered structure (`routes` → `controllers` → `services` → `models`), plus a `GET /api/health` check.
+The API  exposes an authentication slice under `/api/auth`, built with a layered structure (`routes` → `controllers` → `services` → `models`), plus a `GET /api/health` check.
 
 ### Login
 * `POST /api/auth/login` accepts an `email` and `password`.

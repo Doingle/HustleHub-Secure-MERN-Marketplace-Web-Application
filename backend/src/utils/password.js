@@ -2,17 +2,10 @@
 //password.js
 //-----------------------------------------------------------
 
-//---
-//NOTE: pending Mihir's password hashing implementation AND Mihir's certificate implementation
-//---
-
-async function hashPassword(password) { ... }
-async function comparePassword(plainPasword, hashedPassword) { ... }
-
-module.exports = { hashPassword, comparePassword };
-
 //-----------------------------------------------------------
-//temporary basic password hashing to test my jwt impelentation, please replace with final secure implementation
+// Utility functions for password hashing and comparison using bcrypt
+//-----------------------------------------------------------
+
 const bcrypt = require('bcrypt');
 const SALT_ROUNDS = 10;
 

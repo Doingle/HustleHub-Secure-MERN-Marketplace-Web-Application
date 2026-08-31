@@ -2,7 +2,7 @@
 //authMiddleware.js
 //-----------------------------------------------------------
 
-const verifyToken = require('../utils/jwt');
+const { verifyToken } = require('../utils/jwt');
 
 function requireAuth(req, res, next) {
     const authHeader = req.headers.authorization;
@@ -15,3 +15,7 @@ function requireAuth(req, res, next) {
         next();
     } catch (err) {
         return res.status(401).json({ message: 'Unauthorized or invalid token' });
+    }
+}
+
+module.exports = { requireAuth };

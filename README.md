@@ -72,6 +72,7 @@
 ## Project Overview
 Include quick overview of what the purpose and goal of the project is.
 
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ### Built With
 
@@ -82,6 +83,37 @@ Include quick overview of what the purpose and goal of the project is.
 * [![Helmet][Helmet.js]][Helmet-url]
 * [![Zod][Zod.dev]][Zod-url]
 * [![CORS][CORS.js]][CORS-url]
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+
+## API Functionality 
+
+### Login
+
+### Register
+
+### Password and Security
+
+### JWS
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## HTTPS Implementation
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Input Validation & Error Handling
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Postman Testing
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Video Demonstration
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## References
+
+
 
 
 

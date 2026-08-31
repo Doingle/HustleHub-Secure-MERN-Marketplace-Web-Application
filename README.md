@@ -1,4 +1,3 @@
-# insy7314-2026-g1-insy7314-2026-hustlehub-plus-part1-st10449392
 <div align="center">
   <a href="https://github.com/insy7314/hustlehube">
     <img src="images/logo.png" alt="Logo" width="120" height="90">
@@ -68,3 +67,56 @@
   <li><a href="#demonstration-video">Demonstration Video</a></li>
   <li><a href="#references">References</a></li>
 </ol>
+
+
+## Project Overview
+Include quick overview of what the purpose and goal of the project is.
+
+
+### Built With
+
+* [![JavaScript][JavaScript.js]][JavaScript-url]
+* [![Node.js][Node.js]][Node-url]
+* [![Express.js][Express.js]][Express-url]
+* [![Postman][Postman.com]][Postman-url]
+* [![Helmet][Helmet.js]][Helmet-url]
+* [![Zod][Zod.dev]][Zod-url]
+* [![CORS][CORS.js]][CORS-url]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[JavaScript.js]: https://img.shields.io/badge/javascript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black
+[JavaScript-url]: https://developer.mozilla.org/en-US/docs/Web/JavaScript
+[Node.js]: https://img.shields.io/badge/node.js-339933?style=for-the-badge&logo=node.js&logoColor=white
+[Node-url]: https://nodejs.org/
+[Express.js]: https://img.shields.io/badge/express.js-000000?style=for-the-badge&logo=express&logoColor=white
+[Express-url]: https://expressjs.com/
+[Postman.com]: https://img.shields.io/badge/postman-FF6C37?style=for-the-badge&logo=postman&logoColor=white
+[Postman-url]: https://www.postman.com/
+[Helmet.js]: https://img.shields.io/badge/helmet-000000?style=for-the-badge&logoColor=white
+[Helmet-url]: https://helmetjs.github.io/
+[Zod.dev]: https://img.shields.io/badge/zod-3E67B1?style=for-the-badge&logo=zod&logoColor=white
+[Zod-url]: https://zod.dev/
+[CORS.js]: https://img.shields.io/badge/cors-4B0082?style=for-the-badge&logoColor=white
+[CORS-url]: https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS

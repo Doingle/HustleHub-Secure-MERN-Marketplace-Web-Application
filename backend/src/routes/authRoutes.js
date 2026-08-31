@@ -11,7 +11,7 @@ const { register, login, getCurrentUser } = require('../controllers/authControll
 
 //validation middleware
 const { validate } = require('../middleware/validationMiddleware');
-const { registerSchema, loginSchema } = require('../utils/validationSchemas');
+const { registerSchema, loginSchema } = require('../validation/authValidation');
 
 //routes for authentication
 router.post ('/register', validate(registerSchema), register);

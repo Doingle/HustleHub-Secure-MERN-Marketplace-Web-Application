@@ -1,4 +1,8 @@
 //-----------------------------------------------------------
+//app.js
+//-----------------------------------------------------------
+
+//-----------------------------------------------------------
 //imports of config
 const express = require('express');
 const app = express();
@@ -18,8 +22,9 @@ app.get("/api/health", (req, res) => {
 
 //-----------------------------------------------------------
 //error handling middleware
-const errorHandler = require('./middleware/errorMiddleware');
+const { notFoundHandler, errorHandler } = require('./middleware/errorMiddleware');
 app.use(errorHandler);
+app.use(notFoundHandler);
 
 module.exports = app;
 

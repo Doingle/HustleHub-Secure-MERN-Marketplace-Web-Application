@@ -126,6 +126,33 @@ The API currently exposes an authentication slice under `/api/auth`, built with 
 
 ## Code Structure
 The backend follows a layered structure so each part of a request has a single responsibility:
+
+<table>
+  <tr>
+    <th>File Name</th>
+    <th>What it does</th>
+  </tr>
+  <tr>
+    <td>routes</td>
+    <td>controllers</td>
+    <td>services</td>
+    <td>models</td>
+    <td>middleware</td>
+    <td>validation</td>
+    <td>utils</td>
+    <td>config</td>
+  </tr>
+  <tr>
+    <td>defines HTTP endpoints and wires them to middleware and controllers (`authRoutes.js`).</td>
+    <td>handles the request/response cycle and delegates the actual work to services (`authController.js`).</td>
+    <td>business logic for registration and login (`authService.js`).</td>
+    <td>the current in-memory user store (`userModel.js`), standing in for the database until it's introduced.</td>
+    <td>authentication (`authMiddleware.js`) and centralized error handling (`errorMiddleware.js`).</td>
+    <td>request validation schemas (`authValidation.js`).</td>
+    <td>supporting helpers for password hashing (`password.js`) and JWT signing/verification (`jwt.js`).</td>
+    <td>reserved for environment/app configuration as it's introduced.</td>
+  </tr>
+</table>
 * `routes/` — defines HTTP endpoints and wires them to middleware and controllers (`authRoutes.js`).
 * `controllers/` — handles the request/response cycle and delegates the actual work to services (`authController.js`).
 * `services/` — business logic for registration and login (`authService.js`).

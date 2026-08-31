@@ -113,8 +113,7 @@ Include quick overview of what the purpose and goal of the project is.
 
 ## References
 List of all references used during this project
-* [Basic README formatting]: (https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax)
-  * [React Icons](https://react-icons.github.io/react-icons/search)
+  * [Basic README formatting] (https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax)
 
 
 

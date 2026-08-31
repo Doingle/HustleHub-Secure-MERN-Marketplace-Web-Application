@@ -8,19 +8,32 @@
 
 //-----------------------------------------------------------
 //load environment variables
+require('dotenv').config();
+const path = require('path');
+const fs = require('fs');
+const https = require('https');
+
 const app = require('./app');
 const PORT = process.env.PORT || 3000;
+const USE_HTTPS = process.env.USE_HTTPS === 'true';
 
-//-----------------------------------------------------------
-//start the server, conduct health check and indc port num
-app.listen(PORT, () => {
-  console.log(`Active: HustleHub is running on port ${PORT}`);
-});
+if (USE_HTTPS) {
+  const keyPath = process.env.HTTPS_KEY_PATH || path.join(__dirname, '..', 'key.pem');
+  const certPath = process.env.HTTPS_CERT_PATH || path.join(__dirname, '..', 'cert.pem');
 
-//test script
-"scripts"; {
-    "start"; "node backend/src/server.js",
-    "dev"; "nodemon backend/src/server.js"
+  const httpsOptions = {
+    key: fs.readFileSync(keyPath),
+    cert: fs.readFileSync(certPath)
+  };
+
+  https.createServer(httpsOptions, app).listen(PORT, () => {
+  console.log(`Active: HustleHub is running on port ${PORT} with HTTPS`);
+  });
+} else
+{
+  app.listen(PORT, () => {
+    console.log(`Active: HustleHub is running on port ${PORT} with HTTP`);
+  });
 }
 
 //-----------------------------------------------------------EOF-----------------------------------------------------------\\

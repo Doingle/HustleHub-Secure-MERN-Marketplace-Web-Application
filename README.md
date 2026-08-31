@@ -1,5 +1,5 @@
 <div align="center">
-  <a href="https://github.com/insy7314/hustlehube">
+  <a href="https://github.com/EMWCCN/insy7314-2026-g1-insy7314-2026-hustlehub-plus-part1-st10449392">
     <img src="images/logo.png" alt="Logo" width="120" height="90">
   </a>
 

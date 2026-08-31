@@ -4,7 +4,7 @@
     <img src="images/logo.png" alt="Logo" width="120" height="90">
   </a>
 
-  <h3 align="center">HustleHub+</h3>
+ <h1 align="center"><b>HustleHub+</b></h1>
   <p align="center">
     INSY7314 Repo for HustleHub+, a secure online marketplace
     <br />

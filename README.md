@@ -27,7 +27,9 @@
   </tr>
 </table>
 
-<summary>Table of Contents</summary>
+---
+
+##  Table of Contents
 <ol>
   <li>
     <a href="#project-overview">Project Overview</a>

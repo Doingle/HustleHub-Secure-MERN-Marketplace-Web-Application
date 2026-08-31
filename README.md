@@ -1,5 +1,6 @@
 # insy7314-2026-g1-insy7314-2026-hustlehub-plus-part1-st10449392
 
+## Team Members
 <table>
   <tr>
     <td align="center"><img src="https://github.com/ST10449392.png" width="80"/></td>
@@ -27,7 +28,7 @@
   </tr>
 </table>
 
----
+
 
 ##  Table of Contents
 <ol>

@@ -112,7 +112,8 @@ Include quick overview of what the purpose and goal of the project is.
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## References
-
+List of all references used during this project
+* [Basic README formatting]: (https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax)
 
 
 

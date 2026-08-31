@@ -74,7 +74,9 @@ HustleHub+ is a secure freelance marketplace platform that is being built for th
 
 The goal of the platform is to let freelancers advertise services and for clients to browse and book the services. The system records the transactions and gives freelancers visibility into their income and estimated tax owed.  Due to the platform handling sensitive data like credentials, transaction records, and income data, the main design focus is on security. 
 
-This part of the project (Part 1) will cover the secure backend foundation consisting of a Node.js/Express API for user registration and login, passwords hashed at rest, JWT-based authentication for protected routes, input validation on incoming requests, and centralized error handling. The following parts will focus on expanding this into a full marketplace with functionalities like gigs, bookings, and role-based access control, while also adding DevSecOps practices like CI/CD, containerisation, and monitoring. 
+This part of the project (Part 1) will cover the secure backend foundation consisting of a Node.js/Express API for user registration and login, passwords hashed at rest, JWT-based authentication for protected routes, input validation on incoming requests, and centralized error handling.
+
+The following parts will focus on expanding this into a full marketplace with functionalities like gigs, bookings, and role-based access control, while also adding DevSecOps practices like CI/CD, containerisation, and monitoring. 
 
 **Intended Users**
   * **Freelancers** - Register and login, in later parts will list gigs and track income/tax
@@ -98,6 +100,7 @@ This part of the project (Part 1) will cover the secure backend foundation consi
 
 
 ## API Functionality 
+The API currently exposes an authentication slice under `/api/auth`, built with a layered structure (`routes` → `controllers` → `services` → `models`), plus a `GET /api/health` check.
 
 ### Login
 

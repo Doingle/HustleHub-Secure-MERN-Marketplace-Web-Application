@@ -151,6 +151,11 @@ This separation keeps a route from talking to the database directly, and means v
 ## References
 List of all references used during this project
   * [Basic README formatting](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax)
+  * [HTML Tutorial](https://www.w3schools.com/html/default.asp)
+  * [README Template and Tutorial](https://github.com/othneildrew/Best-README-Template)
+  * [Best eCommerce security practices](https://nordlayer.com/blog/ecommerce-security-best-practices/)
+  * [What is Postman and what does it do?](https://medium.com/techtrends-digest/what-is-postman-and-how-can-it-simplify-api-development-dc1c2d33b43d)
+  * [Node.js Introduction](https://nodejs.org/learn/getting-started/introduction-to-nodejs)
 
 
 

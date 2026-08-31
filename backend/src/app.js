@@ -23,8 +23,9 @@ app.get("/api/health", (req, res) => {
 //-----------------------------------------------------------
 //error handling middleware
 const { notFoundHandler, errorHandler } = require('./middleware/errorMiddleware');
-app.use(errorHandler);
 app.use(notFoundHandler);
+app.use(errorHandler);
+
 
 module.exports = app;
 

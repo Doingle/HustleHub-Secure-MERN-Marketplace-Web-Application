@@ -26,3 +26,27 @@
     </td>
   </tr>
 </table>
+
+<ol>
+  <li>
+    <a href="#project-overview">Project Overview</a>
+    <ul>
+      <li><a href="#built-with">Built With</a></li>
+    </ul>
+  </li>
+  <li>
+    <a href="#api-functionality">API Functionality</a>
+    <ul>
+      <li><a href="#register">Register</a></li>
+      <li><a href="#Login">Login</a></li>
+      <li><a href="#password-and-security">Password and Security</a></li>
+      <li><a href="#jws">JWS</a></li>
+    </ul>
+  </li>
+  <li><a href="#https-implementation">HTTPS Implementation</a></li>
+  <li><a href="#input-validation-and-error-handling">Input Validation and Error Handling</a></li>
+  <li><a href="#code-structure">Code Structure</a></li>
+  <li><a href="#postman-testing">Postman Testing</a></li>
+  <li><a href="#demonstration-video">Demonstration Video</a></li>
+  <li><a href="#references">References</a></li>
+</ol>

@@ -3,18 +3,17 @@
 //-----------------------------------------------------------
 
 //-----------------------------------------------------------
-// Utility functions for password hashing and comparison using bcrypt
+// Utility functions for password hashing and comparison using argon2, specifically the argon2id variant for enhanced security.
 //-----------------------------------------------------------
 
-const bcrypt = require('bcrypt');
-const SALT_ROUNDS = 10;
+const argon2 = require('argon2');
 
 async function hashPassword(plainPassword) {
-    return bcrypt.hash(plainPassword, SALT_ROUNDS);
+    return argon2.hash(plainPassword, {type: argon2.argon2id});
 }
 
 async function comparePassword(plainPassword, hashedPassword) {
-    return bcrypt.compare(plainPassword, hashedPassword);
+    return argon2.verify(hashedPassword, plainPassword);
 }
 
 module.exports = { hashPassword, comparePassword };

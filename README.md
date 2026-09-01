@@ -111,6 +111,25 @@ The API  exposes an authentication slice under `/api/auth`, built with a layered
 * Hashes the password before it's stored, plaintext passwords are never kept as is, and responds with only the new user's `id` and `email`.
 
 ### Password and Security
+User passwords are never stored in plaintext, as before being saved, each password is hashed with **Argon2id** (`utils/password.js`).
+
+* **Argon2id** – the hybrid Argon2 variant: part of the hashing process runs as Argon2i (resistant to side-channel timing attacks) and part as Argon2d (resistant to GPU/ASIC brute-forcing), combining the strengths of both. This is [OWASP's current recommended default](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) for password storage.
+* **Memory-hard** – unlike CPU-only cost factors, Argon2id also requires a configurable amount of RAM per hash attempt, making it significantly more expensive to parallelize cracking attempts on GPUs or custom hardware.
+* **Salting** – a random salt is generated per password and embedded directly in the output hash, so identical passwords never produce identical hashes, and precomputed "rainbow table" attacks don't work.
+* **One-way** – a hash can never be reversed back into the original password. Verifying a login re-hashes the submitted password with `argon2.verify()` and compares the result, rather than decrypting anything.
+
+**Why Argon2id and not bcrypt:**
+
+This part of the project initially used **bcrypt** for password hashing, a solid and battle-tested choice. Though, after researching current recommendations, it was decided that the implementation should switch to Argon2id, since bcrypt's cost factor is CPU-only and has no memory-hardness. This makes it comparatively cheaper to attack at scale using GPUs or ASICs than a memory-hard algorithm like Argon2id.
+
+| Algorithm | Notes |
+|---|---|
+| **Argon2id** *(currently used)* | Winner of the 2015 Password Hashing Competition; OWASP's current top recommendation; memory-hard |
+| **bcrypt** *(previously used)* | Battle-tested since 1999, broad library support, but CPU-cost only |
+| **scrypt** | Also memory-hard; built into Node's own `crypto` module, no extra dependency |
+| **PBKDF2** | NIST-approved, iteration-based only (no memory-hardness), weaker against parallel hardware attacks |
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ### JWS
 
@@ -130,7 +149,7 @@ openssl req -x509 -newkey rsa:2048 -keyout key.pem -out cert.pem -days 365 -node
 ```bash
 & "C:\Program Files\Git\usr\bin\openssl.exe" req -x509 -newkey rsa:2048 -keyout key.pem -out cert.pem -days 365 -nodes -subj "/CN=localhost"
 ```
-***Git Bash on Windows, if you get a `subject name is expected to be in the format...` error, prefix the command:
+**Git Bash on Windows, if you get a `subject name is expected to be in the format...` error, prefix the command:**
 ```bash
 MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -keyout key.pem -out cert.pem -days 365 -nodes -subj "/CN=localhost"
 ```

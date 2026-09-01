@@ -33,7 +33,7 @@
     <td align="center"><img src="https://github.com/Doingle.png" width="80"/></td>
     <td>
       <b>Dylan Jurgens</b><br/>
-      Student Number: 11223344<br/>
+      Student Number: 10434135<br/>
       <a href="https://github.com/Doingle">@Doingle</a>
     </td>
   </tr>

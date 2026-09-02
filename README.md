@@ -84,6 +84,9 @@ The following parts will focus on expanding this into a full marketplace with fu
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
+
+<img src="images/architecture-diagram.png" alt="HustleHub+ MERN architecture diagram" width="100%">
+
 ### Built With
 
 * [![JavaScript][JavaScript.js]][JavaScript-url]

@@ -132,6 +132,15 @@ This part of the project initially used **bcrypt** for password hashing, a solid
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ### JWS
+A JWT is, under the hood, a JWS which is a signed structure whose payload happens to follow the JWT claims format. Since the API is stateless (there's no server-side session store), each request needs to prove on its own that it comes from an already-authenticated user, which is done by a signed token.
+
+
+* **Signing** — `signToken()` (`utils/jwt.js`) issues a JWT on successful login containing the user's `id` and `role`, signed with `jsonwebtoken` using a secret from `JWT_SECRET` and set to expire after 1 hour (`expiresIn: '1h'`), limiting how long a stolen token stays useful.
+* **Verification** — `verifyToken()` checks both the token's signature and its expiry. Because the token is signed rather than encrypted, any tampering with the payload (e.g. changing `role` to `admin`) invalidates the signature and the token is rejected, claims can't be forged without the server's secret.
+* **Protecting routes** — the `requireAuth` middleware (`middleware/authMiddleware.js`) reads the `Authorization: Bearer <token>` header, rejects the request with `401` before it ever reaches a controller if the header is missing/malformed or the token fails verification, and otherwise attaches the decoded payload to `req.user` for the route to use.
+* **Example protected route** — `GET /api/auth/me` uses `requireAuth` and returns the authenticated user's info, demonstrating the middleware end-to-end.
+
+Why JWT over server-side sessions: a session-based approach needs a shared session store (e.g. Redis) that every server instance can read on each request, which adds infrastructure and a stateful dependency. A JWT carries its own proof of identity, so any instance of the API can verify a request without a database lookup.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -160,6 +169,27 @@ MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -keyout key.pem -out cert.
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Input Validation & Error Handling
+
+Validating input before it reaches business logic stops malformed or malicious data from ever reaching the password hasher or the user store, and lets the API return a safe error instead of behaving unpredictably or leaking details.
+
+Request bodies are validated with [Zod](https://zod.dev/) schemas (`validation/authValidation.js`), applied through a small `validate(schema)` middleware (`middleware/validationMiddleware.js`) that runs before the request ever reaches a controller:
+
+* **Register** — requires a `fullName` (2–30 characters), a valid `email` (max 80 characters), a `password` (8–72 characters), and an optional `accountType` that defaults to `client` and is restricted to a whitelist (`client`/`freelancer`), so a request can't self-elevate by sending `accountType: "admin"`.
+* **Login** — requires an `email` and `password`, with deliberately vague error messages ("Email and password are required" / "Invalid email or password") so a failed request doesn't confirm which field was the problem.
+* Because Zod validates both the shape and the type of every field, object-injection style payloads (e.g. `{"password": {"$ne": null}}`, a common trick against document databases) are rejected outright,`z.string()` wont accept an object.
+* On failure, `validate()` responds with `400` and the list of Zod issues. On success, it replaces `req.body` with the parsed data (trimmed and lower-cased email, etc.) before the controller sees it.
+
+
+### Error handling
+Centralized error handling lives in `middleware/errorMiddleware.js`:
+* `AppError` — a custom error class for expected, "operational" errors (a duplicate email, a wrong password, an unmatched route) that carries its own HTTP status code.
+* `asyncHandler` — a wrapper available for async route handlers so a rejected promise is forwarded to Express's error handling instead of crashing the process. The current controllers use explicit `try`/`catch` + `next(err)` instead, so this is in place ready to simplify that as more routes are added.
+* `notFoundHandler` — catches any request to a route that doesn't exist and turns it into a clean `404` `AppError`, registered in `app.js` after all other routes.
+* `errorHandler` — the final error-handling middleware. It logs the full error server-side (timestamp, method, URL, and error) for debugging, but only ever sends the client a status code and a short message, but stack traces, file paths, and other internal details never leave the server. Any error without a recognised status code collapses to a generic `500` message rather than exposing whatever the underlying error says.
+
+Combining these means that the route handler doesn't need its own error-response boilerplate as it will either throws/passes an `AppError` with the right status code, or lets the error handler catch anything unexpected and respond safely by default.
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Code Structure
@@ -206,7 +236,7 @@ With the server running, from `backend/`:
 ```bash
 npm run test:postman
 ```
-This runs the full collection headlessly and prints a pass/fail summary — useful for quickly re-verifying nothing broke after a change, without opening Postman.
+This runs the full collection headlessly and prints a pass/fail summary, this is useful for quickly re-verifying nothing broke after a change, without opening Postman.
 
 **Note:** the register-valid requests generate a unique email per run (via a pre-request script), so the collection can be re-run against the same server repeatedly without hitting false `409 Conflict` failures.
 

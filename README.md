@@ -181,6 +181,35 @@ This separation keeps a route from talking to the database directly, and means v
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Postman Testing
+Every endpoint is covered by the Postman collection under [`postman/`](postman/) and is runnable either through the Postman desktop app or from the command line via [Newman](https://www.npmjs.com/package/newman).
+
+### What the collection covers
+27 requests across `Health`, `Register`, `Login`, and `Me`, testing both valid and invalid cases per endpoint:
+* Valid registration (client, freelancer, and default account type)
+* Missing/malformed fields, passwords and names outside allowed length, malformed email
+* **Duplicate email** → `409 Conflict`
+* **Privilege escalation attempt** (`accountType: "admin"`) → correctly rejected with `400`
+* Valid login, wrong password, and non-existent email → the last two return the *same* generic `401` message, so a failed login never reveals whether the email exists
+* `GET /api/auth/me` with a valid token, no token, a malformed header, and a garbage token
+* An unmatched route (`GET /`) → clean `404` JSON, no stack trace leaked
+
+Each request has its own assertions (status code plus relevant response content) in its **Tests** tab, so a run produces a pass/fail result per case rather than something that has to be eyeballed.
+
+### Running via Postman Desktop
+1. **Import** both `postman/HustleHub.postman_collection.json` and `postman/HustleHub.postman_environment.json` into Postman.
+2. Select the **HustleHub+ Local** environment from the dropdown (top right of your screen).
+3. Start the server via your terminal (`npm run dev` from `backend/`).
+4. Open the collection → **Run** → confirm all requests pass.
+
+### Running via Newman (CLI)
+With the server running, from `backend/`:
+```bash
+npm run test:postman
+```
+This runs the full collection headlessly and prints a pass/fail summary — useful for quickly re-verifying nothing broke after a change, without opening Postman.
+
+**Note:** the register-valid requests generate a unique email per run (via a pre-request script), so the collection can be re-run against the same server repeatedly without hitting false `409 Conflict` failures.
+
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Video Demonstration

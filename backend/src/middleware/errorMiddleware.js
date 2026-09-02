@@ -31,8 +31,8 @@ const notFoundHandler = (req, res, next) => {
 
 //-----------------------------------------------------------
 const errorHandler = (err, req, res, next) => {
-    const statusCode = err.isOperational && err.statusCode ? err.statusCode : 500;
-    const message = err.isOperational ? err.message : 'Something went wrong. Please try again later.';
+    const statusCode = err.statusCode && err.statusCode < 500 ? err.statusCode : 500;
+    const message = statusCode < 500 ? err.message : 'Something went wrong. Please try again later.';
 
     console.error(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl} ->`, err);
 

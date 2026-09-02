@@ -6,12 +6,11 @@
 const userModel = require('../models/userModel');
 const { hashPassword, comparePassword } = require('../utils/password');
 const { signToken } = require('../utils/jwt');
+const { AppError } = require('../middleware/errorMiddleware');
 
 async function registerUser(email, password) {
     if (userModel.findByEmail(email)) {
-        const err = new Error('Emails already been registered');
-        err.status = 409;
-        throw err;
+        throw new AppError('Emails already been registered', 409);
     }
     const passwordHash = await hashPassword(password);
     const user = userModel.create({ email, passwordHash });
@@ -22,16 +21,12 @@ async function loginUser(email, password) {
     const user = userModel.findByEmail(email);
     if (!user) {
         //throw identical error and code for no email registered and wrong password - avoids giving away which info is correct to bad actors
-        const err = new Error('Wrong email or password');
-        err.status = 401;
-        throw err;
+        throw new AppError('Wrong email or password', 401);
     }
     const vailid = await comparePassword(password, user.passwordHash);
     if (!vailid) {
         //throw identical error and code for no email registered and wrong password - avoids giving away which info is correct to bad actors
-        const err = new Error('Wrong email or password');
-        err.status = 401;
-        throw err;
+        throw new AppError('Wrong email or password', 401);
     }
     const token = signToken(user);
     return { token, user: { id: user.id, email: user.email } };

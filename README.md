@@ -222,6 +222,8 @@ This separation keeps a route from talking to the database directly, and means v
 ## Postman Testing
 
 [View the Postman Testing Screenshots(First Test Batch)](images/HustleHub_Postman_Test_1.png)
+
+
 [View the Postman Testing Screenshots(Second Test Batch)](images/HustleHub_Postman_Test_2.png)
 
 Every endpoint is covered by the Postman collection under [`postman/`](postman/) and is runnable either through the Postman desktop app or from the command line via [Newman](https://www.npmjs.com/package/newman).

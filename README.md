@@ -179,6 +179,13 @@ MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -keyout key.pem -out cert.
 - Set `USE_HTTPS=true` in your `.env` file (defaults to plain HTTP if unset).
 - Start sever as per usual, you should see `Active: HustleHub is running on port <PORT> with HTTPS` in your console.
 - If you visit `https://localhost:3000` you will see a "not trusted" warning by your browser, which is expected for a  self-signed certificate, it is safe to proceed for local testing.
+
+**The benefits for HustleHub+:**
+
+Every request to the API currently carries something worth protecting. 
+- 'POST /api/auth/login' sends a plaintext password. Although the server hashes it, it still has to arrive un-hashed to be checked.
+- A successful login returns a JWT token which grants full access to whoever holds it for the next hour.
+Without HTTPS, both of the above points would travel as plain, human-readable text. Which means anyone on the same network path could read the submitted password directly off the wire or capture the JWT and impersonate that user for the rest of that token's lifetime. TLS is what makes the entire authentication flow private.
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Input Validation & Error Handling

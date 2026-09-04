@@ -293,12 +293,60 @@ This runs the full collection headlessly and prints a pass/fail summary, this is
 
 ## References
 List of all references used during this project
-  * [Basic README formatting](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax)
-  * [HTML Tutorial](https://www.w3schools.com/html/default.asp)
-  * [README Template and Tutorial](https://github.com/othneildrew/Best-README-Template)
-  * [Best eCommerce security practices](https://nordlayer.com/blog/ecommerce-security-best-practices/)
-  * [What is Postman and what does it do?](https://medium.com/techtrends-digest/what-is-postman-and-how-can-it-simplify-api-development-dc1c2d33b43d)
-  * [Node.js Introduction](https://nodejs.org/learn/getting-started/introduction-to-nodejs)
+
+Reference list
+
+Chiarelli, A. (2025). Demystifying JOSE, the JWT family: JWS, JWE, JWA, and JWK explained. [online] Auth0 - Blog. Available at: https://auth0.com/blog/demystifying-jose-jwt-family/ [Accessed 4 Sept. 2026].
+
+
+Chipeta, C. (2023). What is HTTPS? How it works and why it’s so important | UpGuard. [online] www.upguard.com. Available at: https://www.upguard.com/blog/what-is-https [Accessed 4 Sept. 2026].
+
+
+Das, A. (2025). 7 API best practices every backend developer should follow. [online] Medium. Available at: https://article.arunangshudas.com/7-api-best-practices-every-backend-developer-should-follow-dfc10b5a9c88 [Accessed 4 Sept. 2026].
+Digicert (2023). What is SSL, TLS and HTTPS? | DigiCert. [online] www.digicert.com. Available at: https://www.digicert.com/what-is-ssl-tls-and-https [Accessed 4 Sept. 2026].
+
+
+Drew, O. (2024). Othneildrew/Best-README-Template. [online] GitHub. Available at: https://github.com/othneildrew/Best-README-Template [Accessed 4 Sept. 2026].
+
+
+Fortinet. (n.d.). What are login credentials? How to create a secure username and password. [online] Available at: https://www.fortinet.com/resources/cyberglossary/login-credentials [Accessed 4 Sept. 2026].
+
+
+Gowda, H. (2025). Building secure backend services: A developer’s guide to getting it right. [online] Medium. Available at: https://medium.com/@harshithgowdakt/building-secure-backend-services-a-developers-guide-to-getting-it-right-502e063081be [Accessed 4 Sept. 2026].
+
+
+KMF Infotech (2025). Securing your backend: Essential strategies for web application protection - KMF blogs. [online] My Blog. Available at: https://kmfinfotech.com/blogs/securing-your-backend-essential-strategies-for-web-application-protection/ [Accessed 4 Sept. 2026].
+
+
+Mayur Koshti (2024). What is postman and how can it simplify API development? [online] Medium. Available at: https://medium.com/techtrends-digest/what-is-postman-and-how-can-it-simplify-api-development-dc1c2d33b43d [Accessed 4 Sept. 2026].
+
+
+Nodejs.org. (2026). Introduction to node.Js | node.Js V24.14.1 documentation. [online] Available at: https://nodejs.org/learn/getting-started/introduction-to-nodejs [Accessed 4 Sept. 2026].
+
+
+Nordlayer.com. (2019). Log in. [online] Available at: https://nordlayer.com/blog/ecommerce-security-best-practices/ [Accessed 4 Sept. 2026].
+
+
+OpenID Foundation - Helping people assert their identity wherever they choose. (2023). JWT, JWS, JWE, jwk, and JWA implementations - OpenID foundation. [online] Available at: https://openid.net/developers/jwt-jws-jwe-jwk-and-jwa-implementations/ [Accessed 4 Sept. 2026].
+
+
+
+Owasp (2019). Input validation OWASP cheat sheet series. [online] Owasp.org. Available at: https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html [Accessed 4 Sept. 2026].
+
+
+payloadartist (2022). Secure software best practices: Validate user input | cobalt. [online] Cobalt.io. Available at: https://www.cobalt.io/blog/secure-software-best-practices-validate-user-input [Accessed 4 Sept. 2026].
+
+
+SecurityScorecard. (2025). What is HTTPS and why is it essential for cybersecurity? [online] Available at: https://securityscorecard.com/blog/what-is-https-and-why-is-it-essential-for-cybersecurity/ [Accessed 4 Sept. 2026].
+
+
+Sharma, V. (2026). What is login authentication? A beginner’s guide to secure access. [online] Security Boulevard. Available at: https://securityboulevard.com/2026/03/what-is-login-authentication-a-beginners-guide-to-secure-access/ [Accessed 4 Sept. 2026].
+
+
+
+W3Schools (2022). HTML tutorial. [online] W3schools.com. Available at: https://www.w3schools.com/html/default.asp [Accessed 4 Sept. 2026].
+
+
 
 
 

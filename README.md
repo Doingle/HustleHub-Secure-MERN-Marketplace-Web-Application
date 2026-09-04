@@ -138,6 +138,10 @@ This part of the project initially used **bcrypt** for password hashing, a solid
 | **scrypt** | Also memory-hard; built into Node's own `crypto` module, no extra dependency |
 | **PBKDF2** | NIST-approved, iteration-based only (no memory-hardness), weaker against parallel hardware attacks |
 
+**The benefits for HustleHub+:**
+
+This user store will later be used for data regarding financial data (transaction history, estimated tax owed) from clients and freelancers. Once the supporting parts are built, the accounts on HustleHub+ will be worth more to an attacker than the typical login. If the user store were ever to be exposed (potentially due to a misconfigured backup, an injection flaw, an insider), Argonid's memory-hardness serves as a layer between the breach and the user's password, as attackers can't just download the database and cheaply crack thousands of hashes on rented GPU time, due to each guess costing real memory and not just CPU cycles. Additionally, this potentially protects accounts *outside* of HustleHub+ as many users reuse passwords across services, so a weakly-hashed password cracked here can let an attacker try it against that same user's email, banking or other accounts.
+
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ### JWS

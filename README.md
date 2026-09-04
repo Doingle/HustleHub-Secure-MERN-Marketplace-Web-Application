@@ -114,10 +114,18 @@ The API  exposes an authentication slice under `/api/auth`, built with a layered
 * The service looks up the user, compares the submitted password against the stored hash, and if succesful issues a signed JWT along with basic user info (`id`, `email`).
 * If the email isn't registered *or* the password is incorrect, the API returns the same generic `401 "Wrong email or password"` response either way, so a failed attempt doesn't show which part was incorrect.
 
+
+**Benefits for HustleHub+:** Returning the same error either way prevents user enumeration. Without this, an attacker could script through a list of common or previously-leaked email addresses and use the differing error message to work out exactly which ones have a HustleHub+ account, turning the login endpoint into a way to build a list of real, targetable users. Once freelancers and clients are handling real booking and income data, a confirmed list of active accounts is a shortlist for credential-stuffing (trying passwords leaked from other breaches) or targeted phishing, rather than a scattergun guess against random addresses.
+
+
 ### Register
 * `POST /api/auth/register` accepts an `email` and `password`.
 * Returns `409 Conflict` if the email is already registered.
 * Hashes the password before it's stored, plaintext passwords are never kept as is, and responds with only the new user's `id` and `email`.
+
+
+**Benefits for HustleHub+:** Rejecting duplicate emails and hashing the password before the very first database write means there's never a point in the account lifecycle where a plaintext password touches storage, not even briefly. This matters because HustleHub+ accounts will later hold booking history and income data; if a bug, crash dump, or debug log were to expose the user store, there's nothing usable in it beyond an Argon2id hash. Rejecting duplicates also stops an attacker "reserving" someone else's email before they sign up themselves, which would otherwise let the attacker intercept that person's password-reset flow later on.
+
 
 ### Password and Security
 User passwords are never stored in plaintext, as before being saved, each password is hashed with **Argon2id** (`utils/password.js`).
@@ -154,6 +162,8 @@ A JWT is, under the hood, a JWS which is a signed structure whose payload happen
 * **Example protected route** — `GET /api/auth/me` uses `requireAuth` and returns the authenticated user's info, demonstrating the middleware end-to-end.
 
 Why JWT over server-side sessions: a session-based approach needs a shared session store (e.g. Redis) that every server instance can read on each request, which adds infrastructure and a stateful dependency. A JWT carries its own proof of identity, so any instance of the API can verify a request without a database lookup.
+
+**Benefits for HustleHub+:** Because the token is signed rather than just encoded, a client can't hand-edit their own JWT to change `role` from `client` to `admin` and expect the server to trust it, the signature check catches any tampering immediately. This becomes directly important once role-based access control is built in Part 2: freelancers' income and clients' payment/booking data will sit behind routes that trust the `role` claim inside the token, so a forgeable token would mean forgeable permissions. The short 1-hour expiry also limits the damage if a token ever leaks (via a future frontend bug, a browser extension, or a logged request).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -192,12 +202,18 @@ Without HTTPS, both of the above points would travel as plain, human-readable te
 
 Validating input before it reaches business logic stops malformed or malicious data from ever reaching the password hasher or the user store, and lets the API return a safe error instead of behaving unpredictably or leaking details.
 
+
+### Input validation
+
 Request bodies are validated with [Zod](https://zod.dev/) schemas (`validation/authValidation.js`), applied through a small `validate(schema)` middleware (`middleware/validationMiddleware.js`) that runs before the request ever reaches a controller:
 
 * **Register** — requires a `fullName` (2–30 characters), a valid `email` (max 80 characters), a `password` (8–72 characters), and an optional `accountType` that defaults to `client` and is restricted to a whitelist (`client`/`freelancer`), so a request can't self-elevate by sending `accountType: "admin"`.
 * **Login** — requires an `email` and `password`, with deliberately vague error messages ("Email and password are required" / "Invalid email or password") so a failed request doesn't confirm which field was the problem.
 * Because Zod validates both the shape and the type of every field, object-injection style payloads (e.g. `{"password": {"$ne": null}}`, a common trick against document databases) are rejected outright,`z.string()` wont accept an object.
 * On failure, `validate()` responds with `400` and the list of Zod issues. On success, it replaces `req.body` with the parsed data (trimmed and lower-cased email, etc.) before the controller sees it.
+
+
+**Benefits for HustleHub+:** Validating the shape of every field before it reaches business logic closes off a specific, common attack: because the schema requires `password` to be a string, a payload like `{"password": {"$ne": null}}` (a classic NoSQL-injection attempt) is rejected outright rather than accidentally matching every row once the project moves to MongoDB in Part 2. Restricting `accountType` to a whitelist has a similar effect, an attacker can't register with `accountType: "admin"` and grant themselves a privileged role before role-based access control even exists to check it. In both cases, the protection sits at the earliest possible point in the request, so a mistake anywhere downstream (a missing check in a controller, a bug in a future gig or booking route) can't be exploited through a field that was already invalid to begin with.
 
 
 ### Error handling
@@ -207,7 +223,11 @@ Centralized error handling lives in `middleware/errorMiddleware.js`:
 * `notFoundHandler` — catches any request to a route that doesn't exist and turns it into a clean `404` `AppError`, registered in `app.js` after all other routes.
 * `errorHandler` — the final error-handling middleware. It logs the full error server-side (timestamp, method, URL, and error) for debugging, but only ever sends the client a status code and a short message, but stack traces, file paths, and other internal details never leave the server. Any error without a recognised status code collapses to a generic `500` message rather than exposing whatever the underlying error says.
 
+**Benefits for HustleHub+:** An unhandled error in a typical Express app tends to leak a stack trace, a file path, or the raw database error straight back to the client, exactly the kind of detail an attacker uses for reconnaissance (framework version, folder structure, query syntax) before building a targeted exploit. Funnelling every error through one handler means that information never leaves the server, regardless of which route or layer it came from, while the real detail is still logged for debugging. That matters more as the platform grows: a bug in a gig-creation or booking endpoint built later inherits this same protection automatically, rather than every new feature needing its own careful error handling to avoid accidentally disclosing something.
+
+
 Combining these means that the route handler doesn't need its own error-response boilerplate as it will either throws/passes an `AppError` with the right status code, or lets the error handler catch anything unexpected and respond safely by default.
+
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -232,10 +252,10 @@ This separation keeps a route from talking to the database directly, and means v
 
 ## Postman Testing
 
-[View the Postman Testing Screenshots(First Test Batch)](images/HustleHub_Postman_Test_1.png)
+[View the Postman Testing Screenshots (First Test Batch)](images/HustleHub_Postman_Test_1.png)
 
 
-[View the Postman Testing Screenshots(Second Test Batch)](images/HustleHub_Postman_Test_2.png)
+[View the Postman Testing Screenshots (Second Test Batch)](images/HustleHub_Postman_Test_2.png)
 
 Every endpoint is covered by the Postman collection under [`postman/`](postman/) and is runnable either through the Postman desktop app or from the command line via [Newman](https://www.npmjs.com/package/newman).
 

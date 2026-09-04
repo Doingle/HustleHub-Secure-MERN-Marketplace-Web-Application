@@ -303,6 +303,8 @@ Chipeta, C. (2023). What is HTTPS? How it works and why it’s so important | Up
 
 
 Das, A. (2025). 7 API best practices every backend developer should follow. [online] Medium. Available at: https://article.arunangshudas.com/7-api-best-practices-every-backend-developer-should-follow-dfc10b5a9c88 [Accessed 4 Sept. 2026].
+
+
 Digicert (2023). What is SSL, TLS and HTTPS? | DigiCert. [online] www.digicert.com. Available at: https://www.digicert.com/what-is-ssl-tls-and-https [Accessed 4 Sept. 2026].
 
 

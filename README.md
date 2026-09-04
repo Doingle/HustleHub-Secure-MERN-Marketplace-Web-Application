@@ -87,7 +87,7 @@ The following parts will focus on expanding this into a full marketplace with fu
 
 ### System Architecture
 
-<img src="images/architecture-diagram.png" alt="HustleHub+ MERN architecture diagram" width="100%">
+[View the architecture diagram](images/architecture-diagram.png)
 
 The diagram reflects the target MERN architecture end to end, with Part 1's actual scope marked clearly: solid-bordered components are implemented now (Node.js/Express API, the layered routes → controllers → services → models structure, Zod validation, JWT auth, Argon2id hashing, centralized error handling, HTTPS locally); dashed components, the React frontend and MongoDB are planned for Part 2. The main system boundaries are the client/server trust boundary (crossed only over HTTPS) and the request/error path inside the server, where validation and auth middleware guard the routes before they reach any business logic, and errors from any layer are funnelled through a single handler rather than leaking details back to the client.
 
@@ -220,6 +220,10 @@ This separation keeps a route from talking to the database directly, and means v
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Postman Testing
+
+[View the Postman Testing Screenshots(First Test Batch)](images/HustleHub_Postman_Test_1.png)
+[View the Postman Testing Screenshots(Second Test Batch)](images/HustleHub_Postman_Test_2.png)
+
 Every endpoint is covered by the Postman collection under [`postman/`](postman/) and is runnable either through the Postman desktop app or from the command line via [Newman](https://www.npmjs.com/package/newman).
 
 ### What the collection covers

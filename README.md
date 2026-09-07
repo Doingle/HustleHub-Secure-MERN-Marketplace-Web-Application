@@ -49,6 +49,7 @@
       <li><a href="#built-with">Built With</a></li>
     </ul>
   </li>
+  <li><a href="#getting-started">Getting Started</a></li>
   <li>
     <a href="#api-functionality">API Functionality</a>
     <ul>
@@ -105,6 +106,51 @@ The diagram reflects the target MERN architecture end to end, with Part 1's actu
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
+## Getting Started
+Everything below assumes you're inside the `backend/` folder unless stated otherwise.
+
+### Prerequisites
+* [Node.js](https://nodejs.org/) (LTS) and npm
+
+### 1. Install dependencies
+```bash
+cd backend
+npm install
+```
+
+### 2. Configure your environment
+Copy the example environment file:
+```bash
+cp .env.example .env
+```
+Then set `JWT_SECRET` to your own long random string, for example:
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+and paste the output in as `JWT_SECRET` in `.env`.
+
+### 3. Generate a local HTTPS certificate
+`.env.example` ships with `USE_HTTPS=true`, so the server expects `key.pem`/`cert.pem` to already exist in `backend/`, without them it will crash on startup. See [HTTPS Implementation](#https-implementation) for the exact command for your OS/shell, or set `USE_HTTPS=false` in `.env` if you'd rather run over plain HTTP for now.
+
+### 4. Run the server
+```bash
+npm run dev
+```
+You should see `Active: HustleHub is running on port <PORT> with HTTPS` (or `with HTTP`) in the console.
+
+### 5. Verify it's running
+```bash
+curl -k https://localhost:3000/api/health
+```
+(drop `-k` and use `http://` instead if you set `USE_HTTPS=false`). Expected response:
+```json
+{"message":"HustleHub+ API running","status":"ok"}
+```
+
+### 6. Test the endpoints
+See [Postman Testing](#postman-testing) for the full collection covering register, login, and the protected `/me` route, with both valid and invalid cases.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## API Functionality 
 The API  exposes an authentication slice under `/api/auth`, built with a layered structure (`routes` → `controllers` → `services` → `models`), plus a `GET /api/health` check.

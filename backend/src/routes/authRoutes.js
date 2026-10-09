@@ -13,9 +13,12 @@ const { register, login, getCurrentUser } = require('../controllers/authControll
 const { validate } = require('../middleware/validationMiddleware');
 const { registerSchema, loginSchema } = require('../validation/authValidation');
 
+//rate limiting
+const { registerLimiter, loginLimiter } = require('../middleware/rateLimitMiddleware');
+
 //routes for authentication
-router.post ('/register', validate(registerSchema), register);
-router.post('/login', validate(loginSchema), login);
+router.post ('/register', registerLimiter, validate(registerSchema), register);
+router.post('/login', loginLimiter, validate(loginSchema), login);
 
 //protected route to get current user info, requires authentication
 const {requireAuth} = require('../middleware/authMiddleware');

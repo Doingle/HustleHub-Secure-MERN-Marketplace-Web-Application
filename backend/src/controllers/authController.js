@@ -8,8 +8,8 @@ const authService = require('../services/authService');
 
 async function register(req, res, next) {
     try {
-        const { email, password } = req.body;
-        const user = await authService.registerUser(email, password);
+        const { fullName, email, password, accountType } = req.body;
+        const user = await authService.registerUser({ fullName, email, password, accountType });
         res.status(201).json({ message: 'User registered', user });
     } catch (err) {
         next(err);

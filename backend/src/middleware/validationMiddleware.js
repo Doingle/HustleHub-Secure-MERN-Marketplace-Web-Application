@@ -3,18 +3,63 @@
 //-----------------------------------------------------------
 
 //-----------------------------------------------------------
-function validate(schema) {
+//-----------------------------
+//request parts validate can check
+const LOCATIONS = ['body', 'params', 'query'];
+
+//-----------------------------
+//validates body params and query with zod
+function validate(schemas) {
+    //a single schema means body only
+    const byLocation = typeof schemas.safeParse === 'function' ? { body: schemas } : schemas;
+
     return (req, res, next) => {
-        const result = schema.safeParse(req.body);
-        if (!result.success) {
-            return res.status(400).json({
-                error: 'Invalid input',
-                details: result.error.issues,
-            });
+        const details = [];
+        const parsed = {};
+
+        //parse each part that has a schema
+        for (const location of LOCATIONS) {
+            const schema = byLocation[location];
+
+            //skip parts with no schema
+            if (!schema) {
+                continue;
+            }
+
+            const result = schema.safeParse(req[location] ?? {});
+
+            //collect issues and keep checking other parts
+            if (!result.success) {
+                for (const issue of result.error.issues) {
+                    details.push({ location, path: issue.path, message: issue.message });
+                }
+                continue;
+            }
+
+            parsed[location] = result.data;
         }
-        req.body = result.data;
+
+        //issues fail the whole request
+        if (details.length > 0) {
+            return res.status(400).json({ error: 'Invalid input', details });
+        }
+
+        //swap in cleaned body
+        if (parsed.body !== undefined) {
+            req.body = parsed.body;
+        }
+
+        //swap in cleaned params
+        if (parsed.params !== undefined) {
+            req.params = parsed.params;
+        }
+
+        if (parsed.query !== undefined) {
+            Object.defineProperty(req, 'query', { value: parsed.query, writable: true, configurable: true, enumerable: true });
+        }
+
         next();
-    }
+    };
 }
 
 module.exports = { validate };

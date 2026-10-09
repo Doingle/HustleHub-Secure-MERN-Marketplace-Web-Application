@@ -8,7 +8,12 @@ const express = require('express');
 const app = express();
 
 //parse incoming requests with JSON
-app.use(express.json());
+app.use(express.json({ limit: '10kb' }));
+
+//-----------------------------
+//reject mongo operator and prototype keys
+const { rejectDangerousKeys } = require('./middleware/sanitizeMiddleware');
+app.use(rejectDangerousKeys);
 
 //-----------------------------------------------------------
 //imports authentocation routes//routes

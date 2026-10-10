@@ -1,0 +1,556 @@
+/* ================= Page containers ================= */
+.page {
+  padding: 32px var(--gutter) 72px;
+}
+
+.page--narrow {
+  max-width: calc(1040px + var(--gutter) * 2);
+  margin: 0 auto;
+  padding-top: 40px;
+}
+
+.page--medium {
+  max-width: calc(1120px + var(--gutter) * 2);
+  margin: 0 auto;
+  padding-top: 40px;
+}
+
+.page__head {
+  margin-bottom: 28px;
+}
+
+.page__head .subtitle {
+  margin-top: 6px;
+}
+
+.page__rule {
+  margin: 28px 0;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  margin-bottom: 16px;
+}
+
+.tab-panel {
+  padding-top: 4px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.table-empty td {
+  padding: 28px 16px !important;
+  text-align: left !important;
+}
+
+.table-empty td::before {
+  display: none !important;
+}
+
+.table-foot {
+  margin-top: 10px;
+}
+
+/* ================= Explore ================= */
+.explore {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  padding: 24px var(--gutter) 72px;
+}
+
+.explore--panel {
+  grid-template-columns: minmax(0, 1fr) minmax(400px, 470px);
+}
+
+.explore__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.explore__count {
+  font: 500 15px/1.4 var(--font-body);
+  color: var(--text);
+  text-align: right;
+}
+
+.explore__search {
+  display: none;
+}
+
+.explore__chips {
+  margin-bottom: 26px;
+}
+
+.explore__panel {
+  position: sticky;
+  top: calc(var(--header-h) + 16px);
+  align-self: start;
+  height: calc(100dvh - var(--header-h) - 32px);
+}
+
+.explore__more {
+  display: flex;
+  justify-content: center;
+  margin-top: 40px;
+}
+
+@media (max-width: 860px) {
+  .explore__search {
+    display: flex;
+    margin-bottom: 14px;
+  }
+
+  .explore__chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 calc(var(--gutter) * -1) 20px;
+    padding: 2px var(--gutter) 4px;
+    scrollbar-width: none;
+  }
+
+  .explore__head {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .explore__count {
+    text-align: left;
+  }
+}
+
+.empty-feed {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  align-items: center;
+  gap: 40px;
+  padding: 8px 0 24px;
+}
+
+.empty-feed__art {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.ghost-card {
+  display: grid;
+  place-items: center;
+  border: 1.5px dashed var(--line);
+  border-radius: var(--radius-field);
+  color: rgb(28 26 23 / 0.35);
+}
+
+.ghost-card--filled {
+  border: 0;
+}
+
+.empty-search {
+  padding: 16px 0 40px;
+}
+
+.empty-search__clear {
+  margin-top: 12px;
+}
+
+@media (max-width: 720px) {
+  .empty-feed {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .empty-feed__art {
+    max-width: 260px;
+  }
+}
+
+/* ================= My bookings ================= */
+.bookings-table th:nth-child(1) {
+  width: 44%;
+}
+
+.bookings-table td.cell-action .btn {
+  white-space: nowrap;
+}
+
+.empty-tab {
+  padding: 28px 0;
+}
+
+.empty-tab__link {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 15px;
+}
+
+.first-visit {
+  padding: 48px 0 24px;
+}
+
+.receipt-art {
+  position: relative;
+  width: 140px;
+  height: 110px;
+  margin: 0 auto 24px;
+}
+
+.receipt-art__back {
+  position: absolute;
+  left: 8px;
+  top: 16px;
+  width: 80px;
+  height: 90px;
+  border-radius: 10px;
+  background: #f2d9c3;
+  transform: rotate(-6deg);
+}
+
+.receipt-art__front {
+  position: absolute;
+  left: 40px;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 92px;
+  height: 104px;
+  padding: 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+}
+
+.receipt-art__line {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.receipt-art__line--dark {
+  height: 6px;
+  background: var(--ink);
+}
+
+.receipt-art__line--short {
+  width: 60%;
+}
+
+.receipt-art__pill {
+  align-self: flex-end;
+  width: 30px;
+  height: 7px;
+  margin-top: auto;
+  border-radius: 4px;
+  background: var(--completed-bg);
+}
+
+/* ================= Bookings & income ================= */
+.income-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px 32px;
+  margin-bottom: 36px;
+}
+
+.income-head .subtitle {
+  margin-top: 6px;
+}
+
+.income-head__stats {
+  display: flex;
+  gap: 40px;
+}
+
+.stat__label {
+  font: 500 14px/1.4 var(--font-body);
+  color: var(--text);
+}
+
+.stat__value {
+  font: 800 30px/1.15 var(--font-display);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.income-section-head {
+  margin-bottom: 18px;
+}
+
+.income-table .cell-gig__title {
+  max-width: 320px;
+}
+
+.txn-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-decoration: underline dotted rgb(28 26 23 / 0.35);
+  text-underline-offset: 4px;
+}
+
+.txn-link:hover {
+  color: var(--ink);
+  text-decoration-style: solid;
+}
+
+.no-bookings {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  align-items: center;
+  gap: 32px;
+  padding: 8px 0;
+}
+
+.no-bookings__art {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.no-bookings__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.no-bookings__box {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 1.5px dashed var(--line);
+  border-radius: 6px;
+}
+
+.no-bookings__line {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--fill);
+}
+
+.no-bookings__line--short {
+  flex: 0 0 30px;
+}
+
+@media (max-width: 720px) {
+  .income-head__stats {
+    gap: 28px;
+  }
+
+  .stat__value {
+    font-size: 26px;
+  }
+
+  .no-bookings {
+    grid-template-columns: 1fr;
+  }
+
+  .no-bookings__art {
+    display: none;
+  }
+}
+
+/* ================= Freelancer profile & My gigs ================= */
+.profile-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px 24px;
+}
+
+.profile-head__avatar {
+  font-size: 30px !important;
+}
+
+.profile-head__text .subtitle {
+  margin-top: 4px;
+}
+
+.profile-head__actions {
+  margin-left: auto;
+}
+
+.profile-since {
+  margin-top: 16px;
+}
+
+.profile-gigs-title {
+  margin-bottom: 20px;
+}
+
+.first-gig {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 32px;
+  padding: 28px 0;
+}
+
+.first-gig__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 200px;
+  height: 250px;
+  border: 1.5px dashed var(--field-border);
+  border-radius: var(--radius-card);
+  color: var(--ink);
+  font: 600 14px/1.2 var(--font-body);
+  text-decoration: none;
+}
+
+.first-gig__card:hover {
+  background: var(--surface);
+}
+
+@media (max-width: 720px) {
+  .profile-head__actions {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .profile-head__actions .btn {
+    flex: 1;
+  }
+
+  .profile-head .avatar {
+    width: 64px !important;
+    height: 64px !important;
+    font-size: 22px !important;
+  }
+}
+
+/* ================= Admin ================= */
+.admin-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  align-items: start;
+  gap: 28px;
+}
+
+.accounts-head {
+  justify-content: flex-start;
+}
+
+.accounts-head .table-search {
+  margin-left: auto;
+  width: min(340px, 100%);
+}
+
+.reports .section-head {
+  justify-content: flex-start;
+  min-height: 44px;
+}
+
+.report-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.report {
+  padding: 16px;
+}
+
+.report__top {
+  display: flex;
+  gap: 14px;
+}
+
+.report__reason {
+  margin-top: 2px;
+  font: 500 15px/1.4 var(--font-body);
+  color: var(--text);
+}
+
+.report__details {
+  margin-top: 4px;
+}
+
+.report__actions {
+  margin-top: 14px;
+  gap: 8px;
+}
+
+.report-flag {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.nothing-to-review {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.nothing-to-review .caption {
+  margin-top: 2px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.txn-gig {
+  max-width: 260px;
+}
+
+@media (max-width: 1100px) {
+  .admin-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .accounts-head .table-search {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .page__head .subtitle,
+  .income-head .subtitle {
+    font-size: 15px;
+  }
+}
+
+/* ================= Print (receipts) ================= */
+@media print {
+  .app-header,
+  .app-main,
+  .modal__actions,
+  .modal .icon-btn,
+  .toast-region {
+    display: none !important;
+  }
+
+  .modal-backdrop {
+    position: static;
+    background: none;
+    padding: 0;
+  }
+
+  .modal {
+    box-shadow: none;
+    max-height: none;
+  }
+}

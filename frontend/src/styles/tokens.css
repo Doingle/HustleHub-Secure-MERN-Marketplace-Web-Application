@@ -1,0 +1,73 @@
+/*
+ * HustleHub+ design tokens — copied from the "design tokens and rules" page of the UI spec.
+ * Rule: brand red (--brand) means "do this" (primary buttons) and nothing else.
+ * Ink means "selected" or "you are here". Never use the brand colour for badges, roles or notices.
+ *
+ * --brand is the red from the Hustle logo (the UI spec originally used orange #c2410c).
+ * White text on it has a 7.2:1 contrast ratio.
+ */
+:root {
+  /* Colour */
+  --brand: #b20014;
+  --brand-hover: #8c0010;
+  --ink: #1c1a17;
+  --text: #3a3835;
+  --muted: #5c5c5c;
+  --field-border: #8c8880;
+  --line: #e4e4df;
+  --fill: #eeedea;
+  --fill-hover: #e4e3df;
+  --surface: #f6f6f4;
+  --focus: #1d4ed8;
+  --danger: #b91c1c;
+  --danger-hover: #991b1b;
+  --white: #ffffff;
+  --success: #15803d;
+  --warning: #b45309;
+
+  /* Status badges: background / text */
+  --pending-bg: #fef3c7;
+  --pending-fg: #78350f;
+  --confirmed-bg: #dbeafe;
+  --confirmed-fg: #1e3a8a;
+  --completed-bg: #dcfce7;
+  --completed-fg: #14532d;
+  --cancelled-bg: #eeedea;
+  --cancelled-fg: #3a3835;
+  --suspended-bg: #fee2e2;
+  --suspended-fg: #7f1d1d;
+
+  /* Notices reuse the badge pairs */
+  --danger-soft: #fde4e4;
+  --danger-soft-border: #f3b4b4;
+
+  /* Corner radius — steps down as you go inward (panel 24 → card 16 → field 12 → badge 6) */
+  --radius-badge: 6px;
+  --radius-field: 12px;
+  --radius-card: 16px;
+  --radius-panel: 24px;
+  --radius-pill: 999px;
+
+  /* Type */
+  --font-display: 'Bricolage Grotesque', 'Manrope', system-ui, sans-serif;
+  --font-body: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Menlo, Consolas, monospace;
+
+  /* Layout */
+  --header-h: 68px;
+  --gutter: 24px;
+  --touch: 44px;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px rgb(28 26 23 / 0.04), 0 10px 30px rgb(28 26 23 / 0.07);
+  --shadow-pop: 0 18px 50px rgb(28 26 23 / 0.16), 0 2px 6px rgb(28 26 23 / 0.06);
+  --overlay: rgb(28 26 23 / 0.5);
+}
+
+@media (max-width: 720px) {
+  :root {
+    --gutter: 16px;
+    --touch: 48px;
+    --header-h: 60px;
+  }
+}

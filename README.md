@@ -348,7 +348,7 @@ The backend follows a layered structure so each part of a request has a single r
 |---|---|
 | `routes/` | Defines HTTP endpoints and wires them to middleware and controllers (`authRoutes.js`) |
 | `controllers/` | Handles the request/response cycle and delegates the actual work to services (`authController.js`) |
-| `services/` | Business logic for registration and login (`authService.js`); `bookingService.js` creates bookings with their transactions and controls who can view them |
+| `services/` | Business logic for registration and login (`authService.js`); `bookingService.js` creates bookings with their transactions and controls who can view them; `incomeService.js` calculates freelancer earnings and income summaries |
 | `models/` | Current in-memory user store (`userModel.js`), standing in for the database until it's introduced |
 | `middleware/` | Cross-cutting concerns: authentication (`authMiddleware.js`), input sanitisation (`sanitizeMiddleware.js`) and centralized error handling (`errorMiddleware.js`) |
 | `validation/` | Request validation schemas (`authValidation.js`) and shared safe text helpers (`commonValidation.js`) |
@@ -369,7 +369,7 @@ This separation keeps a route from talking to the database directly, and means v
 Every endpoint is covered by the Postman collection under [`postman/`](postman/) and is runnable either through the Postman desktop app or from the command line via [Newman](https://www.npmjs.com/package/newman).
 
 ### What the collection covers
-37 requests across `Health`, `Register`, `Login`, `Me`, and `Sanitisation`, testing both valid and invalid cases per endpoint:
+98 requests across `Health`, `Register`, `Login`, `Me`, `Sanitisation`, `Gigs`, `Bookings`, and `Income`, testing both valid and invalid cases per endpoint:
 * Valid registration (client, freelancer, and default account type)
 * Missing/malformed fields, passwords and names outside allowed length, malformed email
 * **Duplicate email** → `409 Conflict`
@@ -379,6 +379,7 @@ Every endpoint is covered by the Postman collection under [`postman/`](postman/)
 * An unmatched route (`GET /`) → clean `404` JSON, no stack trace leaked
 * **Sanitisation**: operator injection in body and query, prototype pollution, dotted keys, unknown fields, script-only names, HTML stripping and oversized bodies
 * **Bookings** (19 requests): booking a basic and a standard package with the cut checked to the cent, a client trying to send their own `price`, a freelancer trying to book, a deleted gig, a start date in the past and a date that does not exist, a phone number from outside South Africa, an operator injection in `gigId`, and another freelancer trying to read a booking that is not theirs.
+* **Income** (13 requests): freelancer viewing received bookings with net earnings and tax summary, client forbidden from viewing received bookings, client forbidden from completing bookings, other freelancer forbidden from status changes, status validation, mass assignment prevention, freelancer completing booking, completed booking finality, client cancelling before start date with simulated refund, net income retention after refund, status filtering, and query operator injection protection.
 
 Each request has its own assertions (status code plus relevant response content) in its **Tests** tab, so a run produces a pass/fail result per case rather than something that has to be eyeballed.
 

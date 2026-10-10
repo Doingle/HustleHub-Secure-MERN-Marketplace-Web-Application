@@ -2,7 +2,7 @@ const { z } = require('zod');
 const { safeText } = require('./commonValidation');
 const { objectId } = require('./adminValidation');
 const { PACKAGE_IDS } = require('../models/gigModel');
-const { BOOKING_LIMITS } = require('../models/bookingModel');
+const { BOOKING_STATUSES, BOOKING_LIMITS } = require('../models/bookingModel');
 const { toDateString, todayString } = require('../utils/dates');
 
 //-----------------------------
@@ -63,6 +63,18 @@ const createBookingBody = z.strictObject({
 
 const bookingIdParams = z.object({ id: objectId });
 
-module.exports = { createBookingBody, bookingIdParams };
+//-----------------------------
+//statuses a party may move a booking to
+const CHANGEABLE_STATUSES = ['completed', 'cancelled'];
+
+const updateBookingStatusBody = z.strictObject({
+    status: z.enum(CHANGEABLE_STATUSES, { error: 'Status must be completed or cancelled' }),
+});
+
+const receivedBookingsQuery = z.object({
+    status: z.enum(BOOKING_STATUSES, { error: 'Choose a valid booking status' }).optional(),
+});
+
+module.exports = { createBookingBody, bookingIdParams, updateBookingStatusBody, receivedBookingsQuery };
 
 //------------------------------EOF-----------------------------\\

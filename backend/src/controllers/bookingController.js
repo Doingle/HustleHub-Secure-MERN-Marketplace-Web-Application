@@ -60,6 +60,36 @@ async function getBooking(req, res, next) {
     }
 }
 
-module.exports = { createBooking, listMyBookings, getBooking };
+//-----------------------------
+//lists received bookings for the freelancer with income summary
+async function listReceivedBookings(req, res, next) {
+    try {
+        const data = await bookingService.listReceivedBookings(req.user, req.query);
+
+        //return 200 with bookings and summary
+        res.status(200).json(data);
+    } catch (err) {
+
+        //forward error to model error handler
+        handleError(err, res, next);
+    }
+}
+
+//-----------------------------
+//completes or cancels a booking
+async function changeBookingStatus(req, res, next) {
+    try {
+        const booking = await bookingService.changeBookingStatus(req.params.id, req.user, req.body.status);
+
+        //return 200 with updated booking
+        res.status(200).json({ booking });
+    } catch (err) {
+
+        //forward error to model error handler
+        handleError(err, res, next);
+    }
+}
+
+module.exports = { createBooking, listMyBookings, getBooking, listReceivedBookings, changeBookingStatus };
 
 //------------------------------EOF-----------------------------\\

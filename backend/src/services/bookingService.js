@@ -6,6 +6,8 @@ const { AppError } = require('../middleware/errorMiddleware');
 const { calculateCut, sizeTierFor } = require('../utils/platformCut');
 const { publicUser } = require('../utils/publicUser');
 const { isPublic } = require('./gigService');
+const { incomeSummary } = require('./incomeService');
+const { todayString } = require('../utils/dates');
 
 //-----------------------------
 //user fields safe to load and list size cap
@@ -177,6 +179,75 @@ async function getBooking(id, user) {
     return bookingView(booking);
 }
 
-module.exports = { createBooking, listClientBookings, getBooking };
+//-----------------------------
+//bookings on the freelancer's gigs with income
+async function listReceivedBookings(user, { status }) {
+    const filter = { freelancer: user.id };
+
+    //narrow to one status when asked
+    if (status) {
+        filter.status = status;
+    }
+
+    const [bookings, summary] = await Promise.all([
+        Booking.find(filter)
+            .sort({ createdAt: -1, _id: -1 })
+            .limit(LIST_LIMIT)
+            .populate('client', PARTY_FIELDS)
+            .populate('freelancer', PARTY_FIELDS)
+            .populate('transaction'),
+        incomeSummary(user.id),
+    ]);
+
+    return { bookings: bookings.map(bookingView), summary };
+}
+
+//-----------------------------
+//completes or cancels a booking for a party
+async function changeBookingStatus(id, user, status) {
+    const booking = await Booking.findById(id);
+    const isClient = Boolean(booking) && idOf(booking.client) === String(user.id);
+    const isFreelancer = Boolean(booking) && idOf(booking.freelancer) === String(user.id);
+
+    //strangers get the same answer as a missing booking
+    if (!isClient && !isFreelancer) {
+        throw new AppError('Booking not found', 404);
+    }
+
+    //only the freelancer can say the work is done
+    if (status === 'completed' && !isFreelancer) {
+        throw new AppError('Only the freelancer can mark a booking complete', 403);
+    }
+
+    //finished bookings cannot change again
+    if (booking.status !== 'confirmed') {
+        throw new AppError(`This booking is already ${booking.status}`, 409);
+    }
+
+    //clients may only cancel before work starts
+    if (status === 'cancelled' && isClient && booking.startDate <= todayString()) {
+        throw new AppError('Bookings can only be cancelled before the start date', 409);
+    }
+
+    const updated = await Booking.findOneAndUpdate(
+        { _id: booking._id, status: 'confirmed' },
+        { $set: { status } },
+        { returnDocument: 'after', runValidators: true }
+    );
+
+    //another request changed it first
+    if (!updated) {
+        throw new AppError('This booking was changed by another request', 409);
+    }
+
+    //a cancelled booking refunds its simulated payment
+    if (status === 'cancelled' && booking.transaction) {
+        await Transaction.updateOne({ _id: booking.transaction, status: 'paid_simulated' }, { $set: { status: 'refunded_simulated' } });
+    }
+
+    return bookingView(await findBookingWithDetails(booking._id));
+}
+
+module.exports = { createBooking, listClientBookings, getBooking, listReceivedBookings, changeBookingStatus };
 
 //------------------------------EOF-----------------------------\\

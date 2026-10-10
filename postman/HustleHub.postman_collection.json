@@ -1825,7 +1825,7 @@
                   "var jsonData = pm.response.json();",
                   "pm.expect(jsonData.gig.status).to.eql(\"live\");",
                   "pm.expect(jsonData.gig.sizeTier).to.eql(\"medium\");",
-                  "pm.expect(jsonData.gig.fromPrice).to.eql(50000);",
+                  "pm.expect(jsonData.gig.fromPrice).to.eql(150000);",
                   "pm.expect(jsonData.gig.packages[0].name).to.eql(\"Basic\");",
                   "pm.expect(jsonData.gig.owner.email).to.be.undefined;",
                   "pm.expect(jsonData.gig._id).to.be.undefined;",
@@ -1859,7 +1859,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Brand logo {{gigWord}}\",\n  \"category\": \"design\",\n  \"sizeTier\": \"medium\",\n  \"status\": \"live\",\n  \"description\": \"A clean modern logo for your small business with two concepts.\",\n  \"tags\": [\n    \"logo\",\n    \"branding\"\n  ],\n  \"images\": [\n    {\n      \"src\": \"https://images.pexels.com/photos/590044/pexels-photo-590044.jpeg\",\n      \"alt\": \"Logo sketches\"\n    }\n  ],\n  \"packages\": [\n    {\n      \"id\": \"basic\",\n      \"price\": 50000,\n      \"deliveryDays\": 3,\n      \"revisions\": 2,\n      \"features\": [\n        \"One concept\"\n      ]\n    },\n    {\n      \"id\": \"standard\",\n      \"price\": 90000,\n      \"deliveryDays\": 5,\n      \"revisions\": 4,\n      \"features\": [\n        \"Two concepts\"\n      ]\n    }\n  ]\n}"
+              "raw": "{\n  \"title\": \"Brand logo {{gigWord}}\",\n  \"category\": \"design\",\n  \"status\": \"live\",\n  \"description\": \"A clean modern logo for your small business with two concepts.\",\n  \"tags\": [\n    \"logo\",\n    \"branding\"\n  ],\n  \"images\": [\n    {\n      \"src\": \"https://images.pexels.com/photos/590044/pexels-photo-590044.jpeg\",\n      \"alt\": \"Logo sketches\"\n    }\n  ],\n  \"packages\": [\n    {\n      \"id\": \"basic\",\n      \"price\": 150000,\n      \"deliveryDays\": 3,\n      \"revisions\": 2,\n      \"features\": [\n        \"One concept\"\n      ]\n    },\n    {\n      \"id\": \"standard\",\n      \"price\": 600000,\n      \"deliveryDays\": 5,\n      \"revisions\": 4,\n      \"features\": [\n        \"Two concepts\"\n      ]\n    }\n  ]\n}"
             }
           },
           "response": []
@@ -2563,7 +2563,8 @@
                 "exec": [
                   "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
                   "var jsonData = pm.response.json();",
-                  "pm.expect(jsonData.gig.title).to.have.string(\"Updated brand logo\");"
+                  "pm.expect(jsonData.gig.title).to.have.string(\"Updated brand logo\");",
+                  "pm.expect(pm.response.json().gig.sizeTier).to.eql(\"medium\");"
                 ]
               }
             }
@@ -2786,6 +2787,50 @@
                 "api",
                 "gigs",
                 "{{draftGigId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "29 | Invalid - freelancer sets own size tier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(JSON.stringify(jsonData.details)).to.include(\"sizeTier\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{freelancerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Cheap tier gig\",\n  \"category\": \"design\",\n  \"packages\": [\n    {\n      \"id\": \"basic\"\n    }\n  ],\n  \"sizeTier\": \"small\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/gigs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "gigs"
               ]
             }
           },

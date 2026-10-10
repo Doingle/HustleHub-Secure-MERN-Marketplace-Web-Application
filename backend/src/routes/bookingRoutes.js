@@ -2,10 +2,21 @@ const express = require('express');
 const router = express.Router();
 
 const { requireAuth, requireRole } = require('../middleware/authMiddleware');
-const { bookingLimiter } = require('../middleware/rateLimitMiddleware');
+const { bookingLimiter, createLimiter } = require('../middleware/rateLimitMiddleware');
 const { validate } = require('../middleware/validationMiddleware');
-const { createBookingBody, bookingIdParams } = require('../validation/bookingValidation');
-const { createBooking, listMyBookings, getBooking } = require('../controllers/bookingController');
+const { createBookingBody, bookingIdParams, updateBookingStatusBody, receivedBookingsQuery } = require('../validation/bookingValidation');
+const { createBooking, listMyBookings, getBooking, listReceivedBookings, changeBookingStatus } = require('../controllers/bookingController');
+
+//-----------------------------
+//status change limit from env with a safe default
+const BOOKING_UPDATE_MAX = parseInt(process.env.RATE_LIMIT_BOOKING_UPDATE_MAX, 10) || 30;
+const FIFTEEN_MINUTES = 15 * 60 * 1000;
+
+const bookingUpdateLimiter = createLimiter({
+    windowMs: FIFTEEN_MINUTES,
+    limit: BOOKING_UPDATE_MAX,
+    message: 'Too many booking changes, please try again later',
+});
 
 //-----------------------------
 //every booking route has a signed in user
@@ -13,7 +24,9 @@ router.use(requireAuth);
 
 router.post('/', requireRole('client'), bookingLimiter, validate(createBookingBody), createBooking);
 router.get('/mine', requireRole('client'), listMyBookings);
+router.get('/received', requireRole('freelancer'), validate({ query: receivedBookingsQuery }), listReceivedBookings);
 router.get('/:id', validate({ params: bookingIdParams }), getBooking);
+router.patch('/:id/status', requireRole('client', 'freelancer'), bookingUpdateLimiter, validate({ params: bookingIdParams, body: updateBookingStatusBody }), changeBookingStatus);
 
 module.exports = router;
 

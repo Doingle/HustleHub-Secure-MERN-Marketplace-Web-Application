@@ -30,6 +30,11 @@ app.use('/api/auth', authRoutes);
 const adminRoutes = require('./routes/adminRoutes');
 app.use('/api/admin', adminRoutes);
 
+//-----------------------------
+//gig marketplace routes all behind requireAuth
+const gigRoutes = require('./routes/gigRoutes');
+app.use('/api/gigs', gigRoutes);
+
 app.get("/api/health", (req, res) => {
     res.status(200).json({ message: "HustleHub+ API running", status: "ok" });
 });

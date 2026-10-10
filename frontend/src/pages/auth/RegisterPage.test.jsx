@@ -1,0 +1,59 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { tokenStore } from '../../api';
+import { renderApp } from '../../test/renderApp';
+
+afterEach(() => tokenStore.clear());
+
+describe('RegisterPage', () => {
+  it('updates the strength meter as the password gets stronger', async () => {
+    const { user } = renderApp('/register');
+    const password = screen.getByLabelText('Password');
+
+    await user.type(password, 'abc');
+    expect(screen.getByText('Strength: too weak')).toBeInTheDocument();
+
+    await user.clear(password);
+    await user.type(password, 'Bluebird2026');
+    expect(screen.getByText('Strength: good')).toBeInTheDocument();
+    expect(screen.getByText('Contains a number').closest('li')).toHaveClass('strength__rule--met');
+    expect(screen.getByText('Contains a symbol').closest('li')).not.toHaveClass('strength__rule--met');
+  });
+
+  it('changes the button label with the account type', async () => {
+    const { user } = renderApp('/register');
+    expect(screen.getByRole('button', { name: 'Create client account' })).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: /Freelancer/ }));
+    expect(screen.getByRole('button', { name: 'Create freelancer account' })).toBeInTheDocument();
+  });
+
+  it('explains what is missing when submitted empty', async () => {
+    const { user } = renderApp('/register');
+    await user.click(screen.getByRole('button', { name: 'Create client account' }));
+
+    expect(await screen.findByText('Enter your first and last name.')).toBeInTheDocument();
+    expect(screen.getByText('Agree to the Terms and Privacy Policy to continue.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Full name')).toHaveFocus();
+  });
+
+  it('rejects mismatched passwords', async () => {
+    const { user } = renderApp('/register');
+    await user.type(screen.getByLabelText('Password'), 'Bluebird2026!');
+    await user.type(screen.getByLabelText('Confirm password'), 'Bluebird2025!');
+    await user.click(screen.getByRole('button', { name: 'Create client account' }));
+    expect(await screen.findByText('Passwords don’t match.')).toBeInTheDocument();
+  });
+
+  it('creates a freelancer account and opens My gigs', async () => {
+    const { user } = renderApp('/register?type=freelancer');
+    await user.type(screen.getByLabelText('Full name'), 'Test Freelancer');
+    await user.type(screen.getByLabelText('Email'), 'new.freelancer@example.com');
+    await user.type(screen.getByLabelText('Password'), 'Bluebird2026!');
+    await user.type(screen.getByLabelText('Confirm password'), 'Bluebird2026!');
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: 'Create freelancer account' }));
+
+    // A brand-new freelancer sees the "post your first gig" empty state
+    expect(await screen.findByRole('heading', { name: 'Post your first gig' })).toBeInTheDocument();
+  });
+});

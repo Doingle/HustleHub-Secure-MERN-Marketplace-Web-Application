@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 const { JSON_OPTIONS, isWholeNumber } = require('./modelHelpers');
-const { SIZE_TIERS } = require('../utils/platformCut');
+const { SIZE_TIERS, sizeTierFor } = require('../utils/platformCut');
 
 //-----------------------------
 //gig domain constants matching frontend rules
@@ -93,6 +93,10 @@ gigSchema.index({ freelancer: 1, createdAt: -1 });
 //-----------------------------
 //live gigs must be complete before saving
 gigSchema.pre('validate', function () {
+    const prices = this.packages.map((pkg) => pkg.price).filter((price) => Number.isInteger(price) && price >= 0);
+
+    //size follows the cheapest price and never the client
+    this.sizeTier = prices.length ? sizeTierFor(Math.min(...prices)) : SIZE_TIERS[0];
 
     //drafts may be unfinished
     if (this.status !== 'live') {

@@ -79,6 +79,9 @@ const corsMiddleware = cors({
     },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     allowedHeaders: ['Content-Type', 'Authorization'],
+    //a cross-origin browser can only read these response headers if they are listed here:
+    //the frontend shows a "try again in N seconds" message and an ERR-xxxx reference from them
+    exposedHeaders: ['Retry-After', 'RateLimit', 'RateLimit-Policy', 'X-Request-Id'],
     credentials: false,
     maxAge: 600,
     optionsSuccessStatus: 204,

@@ -2,6 +2,7 @@ const { Gig } = require('../models/gigModel');
 const { Booking } = require('../models/bookingModel');
 const { User } = require('../models/userModel');
 const { AppError } = require('../middleware/errorMiddleware');
+const { publicUser } = require('../utils/publicUser');
 
 //-----------------------------
 //owner fields safe to load for display
@@ -16,34 +17,16 @@ function escapeRegex(text) {
 }
 
 //-----------------------------
-//first name/last initial 
-function displayName(fullName) {
-    const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
-
-    //single names show as they are
-    if (parts.length < 2) {
-
-        //return single name or default fallback
-        return parts[0] || 'HustleHub user';
-    }
-
-    //returns first name with last initial
-    return `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.`;
-}
-
-//-----------------------------
-//public owner card with no private details
+//public owner card with profile slots
 function ownerView(owner) {
+    const card = publicUser(owner);
 
     //owner may be missing if the account is gone
-    if (!owner || !owner._id) {
-
-        //returns null when owner is missing
+    if (!card) {
         return null;
     }
 
-    //returns formatted owner details card
-    return { id: String(owner._id), displayName: displayName(owner.fullName), role: owner.role, headline: null, city: null };
+    return { ...card, headline: null, city: null };
 }
 
 //-----------------------------
@@ -291,6 +274,6 @@ async function deleteGig(id, user) {
     await gig.save();
 }
 
-module.exports = { listLiveGigs, listMyGigs, getGig, createGig, updateGig, deleteGig };
+module.exports = { listLiveGigs, listMyGigs, getGig, createGig, updateGig, deleteGig, isPublic };
 
 //------------------------------EOF-----------------------------\\

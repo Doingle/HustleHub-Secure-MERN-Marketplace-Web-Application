@@ -1,7 +1,7 @@
 const { z } = require('zod');
 const { safeText } = require('./commonValidation');
 const { objectId } = require('./adminValidation');
-const { GIG_CATEGORIES, PACKAGE_IDS, GIG_LIMITS, SIZE_TIERS } = require('../models/gigModel');
+const { GIG_CATEGORIES, PACKAGE_IDS, GIG_LIMITS } = require('../models/gigModel');
 
 //-----------------------------
 //owners can only publish/ unpublish
@@ -60,11 +60,10 @@ const tagsInput = z
     .transform((tags) => [...new Set(tags)]);
 
 //-----------------------------
-//every field a freelancer may send
+//every field a freelancer may send and size is not one
 const gigFields = {
     title: safeText('Gig title', GIG_LIMITS.titleMin, GIG_LIMITS.titleMax),
     category: z.enum(GIG_CATEGORIES, { error: 'Choose a valid category' }),
-    sizeTier: z.enum(SIZE_TIERS, { error: 'Size must be small medium or large' }).optional(),
     description: safeText('Description', 0, GIG_LIMITS.descriptionMax).optional(),
     tags: tagsInput.optional(),
     images: z.array(imageInput).max(GIG_LIMITS.imagesMax, `Use ${GIG_LIMITS.imagesMax} images or fewer`).optional(),

@@ -26,6 +26,10 @@ const authRoutes = require('./routes/authRoutes');
 
 app.use('/api/auth', authRoutes);
 
+//admin only (the router enforces requireAuth + requireRole('admin') for everything inside it)
+const adminRoutes = require('./routes/adminRoutes');
+app.use('/api/admin', adminRoutes);
+
 app.get("/api/health", (req, res) => {
     res.status(200).json({ message: "HustleHub+ API running", status: "ok" });
 });

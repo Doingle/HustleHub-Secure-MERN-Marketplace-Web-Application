@@ -38,7 +38,8 @@ const bookingSchema = new mongoose.Schema(
         category: { type: String, required: true, enum: GIG_CATEGORIES, immutable: true },
         coverUrl: { type: String, immutable: true, default: null },
         package: { type: bookedPackageSchema, required: true, immutable: true },
-        price: { type: Number, required: true, immutable: true, min: GIG_LIMITS.priceMin, max: GIG_LIMITS.priceMax, validate: isWholeNumber },
+        //gross price in whole cents
+        price: { type: Number, required: true, immutable: true, min: GIG_LIMITS.priceMinCents, max: GIG_LIMITS.priceMaxCents, validate: isWholeNumber },
         startDate: { type: String, required: true, immutable: true, match: /^\d{4}-\d{2}-\d{2}$/ },
         phone: { type: String, trim: true, maxlength: BOOKING_LIMITS.phoneMax, default: '' },
         brief: { type: String, required: true, trim: true, minlength: BOOKING_LIMITS.briefMin, maxlength: BOOKING_LIMITS.briefMax },

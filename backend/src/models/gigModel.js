@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { JSON_OPTIONS, isWholeNumber } = require('./modelHelpers');
+const { SIZE_TIERS } = require('../utils/platformCut');
 
 //-----------------------------
 //gig domain constants matching frontend rules
@@ -11,8 +12,8 @@ const GIG_LIMITS = {
     titleMax: 80,
     descriptionMin: 30,
     descriptionMax: 1000,
-    priceMin: 50,
-    priceMax: 100000,
+    priceMinCents: 5000,
+    priceMaxCents: 10000000,
     deliveryMin: 1,
     deliveryMax: 90,
     revisionsMax: 10,
@@ -48,7 +49,7 @@ const packageSchema = new mongoose.Schema(
     {
         id: { type: String, required: true, enum: PACKAGE_IDS },
         name: { type: String, required: true, trim: true, maxlength: 20 },
-        price: { type: Number, min: GIG_LIMITS.priceMin, max: GIG_LIMITS.priceMax, validate: isWholeNumber, default: null },
+        price: { type: Number, min: GIG_LIMITS.priceMinCents, max: GIG_LIMITS.priceMaxCents, validate: isWholeNumber, default: null },
         deliveryDays: { type: Number, min: GIG_LIMITS.deliveryMin, max: GIG_LIMITS.deliveryMax, validate: isWholeNumber, default: null },
         revisions: { type: Number, min: 0, max: GIG_LIMITS.revisionsMax, validate: isWholeNumber, default: null },
         features: { type: [{ type: String, trim: true, maxlength: GIG_LIMITS.featureMax }], validate: maxItems(GIG_LIMITS.featuresMax) },
@@ -73,6 +74,7 @@ const gigSchema = new mongoose.Schema(
         freelancer: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, immutable: true },
         title: { type: String, required: true, trim: true, minlength: GIG_LIMITS.titleMin, maxlength: GIG_LIMITS.titleMax },
         category: { type: String, required: true, enum: GIG_CATEGORIES },
+        sizeTier: { type: String, required: true, enum: SIZE_TIERS, default: 'small' },
         description: { type: String, trim: true, maxlength: GIG_LIMITS.descriptionMax, default: '' },
         tags: { type: [{ type: String, trim: true, lowercase: true, maxlength: GIG_LIMITS.tagMax }], validate: maxItems(GIG_LIMITS.tagsMax) },
         images: { type: [imageSchema], validate: maxItems(GIG_LIMITS.imagesMax) },
@@ -94,7 +96,6 @@ gigSchema.pre('validate', function () {
 
     //drafts may be unfinished
     if (this.status !== 'live') {
-
         //skip completeness checks for draft gigs
         return;
     }
@@ -126,6 +127,6 @@ gigSchema.pre('validate', function () {
 
 const Gig = mongoose.models.Gig || mongoose.model('Gig', gigSchema);
 
-module.exports = { Gig, GIG_CATEGORIES, GIG_STATUSES, PACKAGE_IDS, GIG_LIMITS };
+module.exports = { Gig, GIG_CATEGORIES, GIG_STATUSES, PACKAGE_IDS, GIG_LIMITS, SIZE_TIERS };
 
 //------------------------------EOF-----------------------------\\

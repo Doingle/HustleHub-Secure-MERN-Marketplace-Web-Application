@@ -7,6 +7,11 @@
 const express = require('express');
 const app = express();
 
+//-----------------------------------------------------------
+//security headers (CSP, HSTS, etc.), CORS and no-store caching, first so every response carries them
+const { applySecurityMiddleware } = require('./middleware/securityMiddleware');
+applySecurityMiddleware(app);
+
 //parse incoming requests with JSON
 app.use(express.json({ limit: '10kb' }));
 

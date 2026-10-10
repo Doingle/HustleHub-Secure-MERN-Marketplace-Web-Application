@@ -35,6 +35,11 @@ app.use('/api/admin', adminRoutes);
 const gigRoutes = require('./routes/gigRoutes');
 app.use('/api/gigs', gigRoutes);
 
+//-----------------------------
+//bookings and their simulated payments
+const bookingRoutes = require('./routes/bookingRoutes');
+app.use('/api/bookings', bookingRoutes);
+
 app.get("/api/health", (req, res) => {
     res.status(200).json({ message: "HustleHub+ API running", status: "ok" });
 });

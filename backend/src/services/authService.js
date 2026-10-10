@@ -41,6 +41,10 @@ async function loginUser(email, password) {
         //throw identical error and code for no email registered and wrong password - avoids giving away which info is correct to bad actors
         throw new AppError('Wrong email or password', 401);
     }
+    //checked only AFTER the password is verified, so a suspended account's existence is never confirmed to a stranger
+    if (user.status === 'suspended') {
+        throw new AppError('Your account has been suspended', 403);
+    }
     const token = signToken(user);
     return { token, user: { id: user.id, email: user.email, fullName: user.fullName, role: user.role } };
 }

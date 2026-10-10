@@ -60,7 +60,12 @@
     </ul>
   </li>
   <li><a href="#https-implementation">HTTPS Implementation</a></li>
-  <li><a href="#input-validation-and-error-handling">Input Validation and Error Handling</a></li>
+  <li>
+    <a href="#input-validation-and-error-handling">Input Validation and Error Handling</a>
+    <ul>
+      <li><a href="#input-sanitisation">Input Sanitisation</a></li>
+    </ul>
+  </li>
   <li><a href="#code-structure">Code Structure</a></li>
   <li><a href="#postman-testing">Postman Testing</a></li>
   <li><a href="#video-demonstration">Video Demonstration</a></li>
@@ -262,6 +267,25 @@ Request bodies are validated with [Zod](https://zod.dev/) schemas (`validation/a
 **Benefits for HustleHub+:** Validating the shape of every field before it reaches business logic closes off a specific, common attack: because the schema requires `password` to be a string, a payload like `{"password": {"$ne": null}}` (a classic NoSQL-injection attempt) is rejected outright rather than accidentally matching every row once the project moves to MongoDB in Part 2. Restricting `accountType` to a whitelist has a similar effect, an attacker can't register with `accountType: "admin"` and grant themselves a privileged role before role-based access control even exists to check it. In both cases, the protection sits at the earliest possible point in the request, so a mistake anywhere downstream (a missing check in a controller, a bug in a future gig or booking route) can't be exploited through a field that was already invalid to begin with.
 
 
+### Input sanitisation
+
+Validation checks that input has the right shape. Sanitisation makes sure that input can't carry an attack into the database or the browser. Every request passes through three layers before it reaches a controller.
+
+* **Operator and prototype keys are rejected** (`middleware/sanitizeMiddleware.js`). A global middleware walks the JSON body and the query string and returns `400 "Request contains disallowed keys"` if any key contains `$` or `.`, is `__proto__`, `constructor` or `prototype`, or is nested more than 10 levels deep. This blocks NoSQL operator injection such as `{"password": {"$ne": null}}` and `?price[$gt]=0`, and prototype pollution such as `{"__proto__": {"role": "admin"}}`.
+* **HTML is stripped from free text** (`validation/commonValidation.js`). Fields like `fullName` go through a shared `safeText()` Zod helper that removes every HTML tag with `sanitize-html`, drops `<script>` and `<style>` content completely, removes control characters, and only then checks the length. `<b>Jo</b>` is stored as `Jo`, and a name made only of a script tag ends up empty and is rejected. Emails and passwords are never altered.
+* **Unknown fields are rejected.** Schemas use `z.strictObject`, so a request that adds `"role": "admin"` or any field the endpoint doesn't expect fails with `400` instead of being passed along. This prevents mass assignment.
+* **Body, params and query are all validated.** `validate()` accepts a schema for each part of the request, so later routes like `/api/gigs/:id` validate their URL parameters the same way they validate bodies.
+* **Request bodies are capped at 10kb** (`express.json({ limit: '10kb' })`). Oversized payloads get a `413` before any parsing work is done.
+
+**Why we chose this:**
+* *Reject over strip for operator keys.* Silently removing a `$ne` key lets a malicious request continue with half its data, which can hide bugs and makes attacks harder to spot. A clear `400` is easier to test, log and explain.
+* *A custom middleware over `express-mongo-sanitize`.* That package rewrites `req.query`, which is read-only in Express 5 and crashes the request. Our version only reads, so it works on Express 5 and stays small enough to audit.
+* *Strip HTML on input instead of escaping it.* Escaping on the way in stores `&lt;b&gt;` in the database and shows up double-escaped in React. Stripping keeps stored data clean, and React escapes text on output anyway, so the two layers protect each other.
+* *Reject unknown fields over dropping them.* Zod drops unknown keys by default, which is safe but silent. Rejecting them tells the caller what went wrong and makes privilege-escalation attempts visible in testing.
+
+**Benefits for HustleHub+:** Gig titles, descriptions and names will be shown to other users. Without stripping, one freelancer could plant a script in a gig description that runs in every client's browser and steals their token. Once MongoDB is added, an operator payload in a login or booking request could match records it was never meant to touch. These checks sit in front of every route, so every gig and booking endpoint added later gets the same protection automatically.
+
+
 ### Error handling
 Centralized error handling lives in `middleware/errorMiddleware.js`:
 * `AppError` — a custom error class for expected, "operational" errors (a duplicate email, a wrong password, an unmatched route) that carries its own HTTP status code.
@@ -287,8 +311,8 @@ The backend follows a layered structure so each part of a request has a single r
 | `controllers/` | Handles the request/response cycle and delegates the actual work to services (`authController.js`) |
 | `services/` | Business logic for registration and login (`authService.js`) |
 | `models/` | Current in-memory user store (`userModel.js`), standing in for the database until it's introduced |
-| `middleware/` | Cross-cutting concerns: authentication (`authMiddleware.js`) and centralized error handling (`errorMiddleware.js`) |
-| `validation/` | Request validation schemas (`authValidation.js`) |
+| `middleware/` | Cross-cutting concerns: authentication (`authMiddleware.js`), input sanitisation (`sanitizeMiddleware.js`) and centralized error handling (`errorMiddleware.js`) |
+| `validation/` | Request validation schemas (`authValidation.js`) and shared safe text helpers (`commonValidation.js`) |
 | `utils/` | Supporting helpers for password hashing (`password.js`) and JWT signing/verification (`jwt.js`) |
 | `config/` | Reserved for environment/app configuration as it's introduced |
   
@@ -306,7 +330,7 @@ This separation keeps a route from talking to the database directly, and means v
 Every endpoint is covered by the Postman collection under [`postman/`](postman/) and is runnable either through the Postman desktop app or from the command line via [Newman](https://www.npmjs.com/package/newman).
 
 ### What the collection covers
-27 requests across `Health`, `Register`, `Login`, and `Me`, testing both valid and invalid cases per endpoint:
+37 requests across `Health`, `Register`, `Login`, `Me`, and `Sanitisation`, testing both valid and invalid cases per endpoint:
 * Valid registration (client, freelancer, and default account type)
 * Missing/malformed fields, passwords and names outside allowed length, malformed email
 * **Duplicate email** → `409 Conflict`
@@ -314,6 +338,7 @@ Every endpoint is covered by the Postman collection under [`postman/`](postman/)
 * Valid login, wrong password, and non-existent email → the last two return the *same* generic `401` message, so a failed login never reveals whether the email exists
 * `GET /api/auth/me` with a valid token, no token, a malformed header, and a garbage token
 * An unmatched route (`GET /`) → clean `404` JSON, no stack trace leaked
+* **Sanitisation**: operator injection in body and query, prototype pollution, dotted keys, unknown fields, script-only names, HTML stripping and oversized bodies
 
 Each request has its own assertions (status code plus relevant response content) in its **Tests** tab, so a run produces a pass/fail result per case rather than something that has to be eyeballed.
 

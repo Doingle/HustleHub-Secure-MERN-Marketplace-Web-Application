@@ -38,7 +38,6 @@ const DEFAULT_MESSAGES = {
 
 let unauthorizedHandler = null;
 
-/** AuthContext registers this so any 401 on a protected call shows "Your session has ended". */
 export function setUnauthorizedHandler(fn) {
   unauthorizedHandler = fn;
 }
@@ -47,7 +46,6 @@ let mockTransport = null;
 
 async function getMockTransport() {
   if (!mockTransport) {
-    // Loaded lazily so the mock code is only bundled/executed when mocks are on.
     const mod = await import('../mocks/server');
     mockTransport = mod.mockTransport;
   }
@@ -94,11 +92,6 @@ function parseRetryAfter(headers) {
   return Number.isFinite(date) ? Math.max(0, Math.round((date - Date.now()) / 1000)) : null;
 }
 
-/**
- * request('/gigs?category=design')
- * request('/bookings', { method: 'POST', body: {...} })
- * request('/auth/login', { method: 'POST', body, auth: false })
- */
 export async function request(path, { method = 'GET', body, auth = true, signal } = {}) {
   const token = auth ? tokenStore.getToken() : null;
   let response;
@@ -114,12 +107,12 @@ export async function request(path, { method = 'GET', body, auth = true, signal 
   const { status, headers, data } = response;
   if (status >= 200 && status < 300) return data;
 
+  const serverMessage = data?.error || data?.message;
   const error = new ApiError({
     status,
-    // Server messages for 5xx are never shown — they could leak internals.
-    message: status < 500 && data?.error ? data.error : DEFAULT_MESSAGES[status] || DEFAULT_MESSAGES[500],
+    message: status < 500 && serverMessage ? serverMessage : DEFAULT_MESSAGES[status] || DEFAULT_MESSAGES[500],
     details: Array.isArray(data?.details) ? data.details : [],
-    retryAfter: parseRetryAfter(headers),
+    retryAfter: parseRetryAfter(headers) ?? (Number.isFinite(data?.retryAfterSeconds) ? data.retryAfterSeconds : null),
     requestId: data?.requestId || headers?.get?.('X-Request-Id') || null,
   });
 

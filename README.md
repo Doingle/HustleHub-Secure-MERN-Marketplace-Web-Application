@@ -66,6 +66,7 @@
       <li><a href="#input-sanitisation">Input Sanitisation</a></li>
     </ul>
   </li>
+  <li><a href="#bookings-and-transactions">Bookings and Transactions</a></li>
   <li><a href="#code-structure">Code Structure</a></li>
   <li><a href="#postman-testing">Postman Testing</a></li>
   <li><a href="#video-demonstration">Video Demonstration</a></li>
@@ -300,6 +301,44 @@ Combining these means that the route handler doesn't need its own error-response
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
+## Bookings and Transactions
+Clients book a package on a live gig through `POST /api/bookings`. Each booking creates one simulated transaction record at the same moment, and that record keeps its own copy of the platform cut for the order.
+
+### Creating a booking
+* Only accounts with the `client` role can create bookings. Freelancers and admins receive `403`.
+* The request carries the gig id, the package id, a start date, a project brief and an optional phone number. The schema is strict, so a request that adds a `price` or any other unknown field is rejected with `400`.
+* The server reads the price from the stored gig package. The client never sends an amount, so the amount charged cannot be changed from the browser or from Postman.
+* Gigs that are drafts, deleted, removed by an admin or owned by a suspended freelancer return `404`. This avoids confirming that a hidden gig exists.
+* The brief goes through the same HTML stripping as every other free text field. The start date has to be a real calendar date between tomorrow and one year ahead.
+
+### Transaction records
+Every booking has exactly one transaction. A unique index on the `booking` field stops a second record from being attached to the same booking.
+
+The platform cut depends on the size of the order:
+
+| Order amount | Size tier | Platform cut |
+|---|---|---|
+| Below R1,000 | small | 5% |
+| R1,000 up to R4,999.99 | medium | 6% |
+| R5,000 and above | large | 7% |
+
+* The tier is worked out on the server from the price of the booked package. Freelancers cannot choose a tier for their gig.
+* `utils/platformCut.js` calculates the cut in whole cents, rounded half up. The transaction stores the percentage and the cut amount next to the freelancer's earnings and the full amount.
+* The transaction model refuses a new record whose cut does not match the current rule, and refuses any record whose cut and earnings do not add up to the amount.
+* Money fields are immutable once saved. Only the status can change later, from `paid_simulated` to `refunded_simulated`.
+
+### Keeping bookings and transactions together
+The local MongoDB setup runs as a single server, which does not support multi document transactions. The booking service creates both ids up front and validates both records before writing either one. A failed transaction save makes the service delete the booking again, so a confirmed booking never exists without a payment record.
+
+### Viewing bookings
+* `GET /api/bookings/mine` lists the signed in client's own bookings together with their receipts.
+* `GET /api/bookings/:id` is limited to the client and freelancer on that booking, while admins can view any booking. Other users receive `404`, which is the same answer as a booking that does not exist.
+
+### Rate limiting
+`POST /api/bookings` uses `bookingLimiter` from `middleware/rateLimitMiddleware.js`. It allows 20 booking requests per IP address in 15 minutes by default, set through `RATE_LIMIT_BOOKING_MAX`. A blocked request receives `429` with a `retryAfterSeconds` value.
+
+**Benefits for HustleHub+:** Bookings are where money changes hands on the platform, which makes them the most likely target for tampering. Reading the price from the stored gig means a client cannot edit a request to pay R50 for a R5,000 package. Storing the cut on each transaction means a later change to the fee rules does not rewrite past income figures, and both the admin cut report and each freelancer's income page rely on those figures staying fixed. The rate limit stops a script from flooding a freelancer with fake orders or filling the transactions collection with junk records.
+
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Code Structure
@@ -309,11 +348,11 @@ The backend follows a layered structure so each part of a request has a single r
 |---|---|
 | `routes/` | Defines HTTP endpoints and wires them to middleware and controllers (`authRoutes.js`) |
 | `controllers/` | Handles the request/response cycle and delegates the actual work to services (`authController.js`) |
-| `services/` | Business logic for registration and login (`authService.js`) |
+| `services/` | Business logic for registration and login (`authService.js`); `bookingService.js` creates bookings with their transactions and controls who can view them |
 | `models/` | Current in-memory user store (`userModel.js`), standing in for the database until it's introduced |
 | `middleware/` | Cross-cutting concerns: authentication (`authMiddleware.js`), input sanitisation (`sanitizeMiddleware.js`) and centralized error handling (`errorMiddleware.js`) |
 | `validation/` | Request validation schemas (`authValidation.js`) and shared safe text helpers (`commonValidation.js`) |
-| `utils/` | Supporting helpers for password hashing (`password.js`) and JWT signing/verification (`jwt.js`) |
+| `utils/` | Supporting helpers for password hashing (`password.js`), JWT (`jwt.js`), and `platformCut.js` works out the size tier and the platform cut in whole cents |
 | `config/` | Reserved for environment/app configuration as it's introduced |
   
 This separation keeps a route from talking to the database directly, and means validation and error handling are applied consistently rather than duplicated per endpoint.
@@ -339,6 +378,7 @@ Every endpoint is covered by the Postman collection under [`postman/`](postman/)
 * `GET /api/auth/me` with a valid token, no token, a malformed header, and a garbage token
 * An unmatched route (`GET /`) → clean `404` JSON, no stack trace leaked
 * **Sanitisation**: operator injection in body and query, prototype pollution, dotted keys, unknown fields, script-only names, HTML stripping and oversized bodies
+* **Bookings** (19 requests): booking a basic and a standard package with the cut checked to the cent, a client trying to send their own `price`, a freelancer trying to book, a deleted gig, a start date in the past and a date that does not exist, a phone number from outside South Africa, an operator injection in `gigId`, and another freelancer trying to read a booking that is not theirs.
 
 Each request has its own assertions (status code plus relevant response content) in its **Tests** tab, so a run produces a pass/fail result per case rather than something that has to be eyeballed.
 

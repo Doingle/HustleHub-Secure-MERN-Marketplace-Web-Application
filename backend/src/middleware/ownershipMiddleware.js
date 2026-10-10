@@ -13,7 +13,9 @@ const OBJECT_ID = /^[a-f\d]{24}$/i;
 //usage (gigs): router.put('/gigs/:id', requireAuth, requireRole('freelancer'), requireOwnership(Gig, { ownerField: 'freelancer' }), updateGig)
 //the loaded document is left on req.resource so the controller does not query it again.
 //allowRoles lets e.g. admins read (never modify) other users' records: requireOwnership(Booking, { ownerField: 'client', allowRoles: ['admin'] })
-function requireOwnership(Model, { ownerField = 'owner', param = 'id', as = 'resource', allowRoles = [] } = {}) {
+//denyStatus: 404 (default) hides that the resource exists, use it for private data such as bookings and drafts.
+//            403 is the honest answer for things everyone can already see, such as a live gig, and is what the frontend API docs promise.
+function requireOwnership(Model, { ownerField = 'owner', param = 'id', as = 'resource', allowRoles = [], denyStatus = 404 } = {}) {
     return async (req, res, next) => {
         try {
             const id = req.params[param];
@@ -26,6 +28,9 @@ function requireOwnership(Model, { ownerField = 'owner', param = 'id', as = 'res
             }
             const isOwner = String(doc[ownerField]) === String(req.user.id);
             if (!isOwner && !allowRoles.includes(req.user.role)) {
+                if (denyStatus === 403) {
+                    throw new AppError('You do not have permission to change this resource', 403);
+                }
                 throw new AppError('Resource not found', 404);
             }
             req[as] = doc;

@@ -9,6 +9,9 @@ const mongoose = require('mongoose');
 const ROLES = ['client', 'freelancer', 'admin'];
 const SELF_REGISTER_ROLES = ['client', 'freelancer'];
 
+//a suspended account is locked out immediately: it cannot log in and its existing tokens are rejected (see requireAuth)
+const STATUSES = ['active', 'suspended'];
+
 const userSchema = new mongoose.Schema(
     {
         fullName: { type: String, trim: true },
@@ -16,6 +19,7 @@ const userSchema = new mongoose.Schema(
         //select:false keeps the hash out of every query unless it is asked for explicitly
         passwordHash: { type: String, required: true, select: false },
         role: { type: String, enum: ROLES, default: 'client', required: true },
+        status: { type: String, enum: STATUSES, default: 'active', required: true },
     },
     { timestamps: true }
 );
@@ -36,4 +40,43 @@ function create({ fullName, email, passwordHash, role }) {
     return User.create({ fullName, email, passwordHash, role });
 }
 
-module.exports = { User, ROLES, SELF_REGISTER_ROLES, findByEmail, findById, create };
+//-----------------------------------------------------------
+//admin helpers. the search term is escaped so it is always matched as plain text, never as a regular expression
+function escapeRegex(text) {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+async function list({ q, role, status, page = 1, pageSize = 50 } = {}) {
+    const filter = {};
+    if (role) filter.role = role;
+    //accounts created before the status field existed have none stored, so "active" means "not suspended"
+    if (status === 'active') filter.status = { $ne: 'suspended' };
+    else if (status) filter.status = status;
+    if (q) {
+        const pattern = new RegExp(escapeRegex(q), 'i');
+        filter.$or = [{ email: pattern }, { fullName: pattern }];
+    }
+    const [users, total] = await Promise.all([
+        User.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * pageSize).limit(pageSize),
+        User.countDocuments(filter),
+    ]);
+    return { users, total };
+}
+
+function updateStatus(id, status) {
+    return User.findByIdAndUpdate(id, { status }, { new: true, runValidators: true });
+}
+
+//the only shape of a user that is ever sent to a client: no passwordHash, nothing internal
+function toPublic(user) {
+    return {
+        id: user.id,
+        email: user.email,
+        fullName: user.fullName,
+        role: user.role,
+        status: user.status,
+        createdAt: user.createdAt,
+    };
+}
+
+module.exports = { User, ROLES, STATUSES, SELF_REGISTER_ROLES, findByEmail, findById, create, list, updateStatus, toPublic };

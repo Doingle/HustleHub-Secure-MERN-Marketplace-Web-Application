@@ -4,6 +4,8 @@
 
 
 
+const crypto = require('crypto');
+
 //-----------------------------------------------------------
 class AppError extends Error {
     constructor(message, statusCode = 400) {
@@ -34,9 +36,19 @@ const errorHandler = (err, req, res, next) => {
     const statusCode = err.statusCode && err.statusCode < 500 ? err.statusCode : 500;
     const message = statusCode < 500 ? err.message : 'Something went wrong. Please try again later.';
 
-    console.error(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl} ->`, err);
+    //client mistakes (4xx) are one quiet line each, only genuine server faults (5xx) get the full stack trace
+    if (statusCode < 500) {
+        console.warn(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl} -> ${statusCode} ${err.message}`);
+        return res.status(statusCode).json({ error: message });
+    }
 
-    res.status(statusCode).json({ error: message });
+    //a short id is shown to the user and written to the server log next to the real error,
+    //so support can find the exact failure without the response ever containing internal details
+    const requestId = crypto.randomBytes(4).toString('hex');
+    console.error(`[${new Date().toISOString()}] [${requestId}] ${req.method} ${req.originalUrl} ->`, err);
+
+    res.setHeader('X-Request-Id', requestId);
+    res.status(statusCode).json({ error: message, requestId });
 };
 
 

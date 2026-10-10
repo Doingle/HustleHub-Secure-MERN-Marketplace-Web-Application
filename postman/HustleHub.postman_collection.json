@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "HustleHub+ API",
-    "description": "Register, Login, Me, Health, Sanitisation and Gigs endpoint tests - valid and invalid cases.",
+    "description": "Register, Login, Me, Health, Sanitisation, Gigs and Bookings endpoint tests - valid and invalid cases.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -2831,6 +2831,835 @@
               "path": [
                 "api",
                 "gigs"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Bookings",
+      "item": [
+        {
+          "name": "1 | Valid - client books basic package",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = new Date();",
+                  "d.setDate(d.getDate() + 2);",
+                  "const pad = (n) => String(n).padStart(2, \"0\");",
+                  "pm.environment.set(\"startDate\", `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));",
+                  "var jsonData = pm.response.json();",
+                  "var b = jsonData.booking;",
+                  "pm.expect(b.status).to.eql(\"confirmed\");",
+                  "pm.expect(b.price).to.eql(150000);",
+                  "pm.expect(b.reference).to.match(/^BKG-/);",
+                  "pm.expect(b.phone).to.eql(\"0821234567\");",
+                  "var t = b.transaction;",
+                  "pm.expect(t.reference).to.match(/^TXN-/);",
+                  "pm.expect(t.amount).to.eql(150000);",
+                  "pm.expect(t.sizeTier).to.eql(\"medium\");",
+                  "pm.expect(t.platformCutPercent).to.eql(6);",
+                  "pm.expect(t.platformCutAmount).to.eql(9000);",
+                  "pm.expect(t.freelancerEarnings).to.eql(141000);",
+                  "pm.expect(t.currency).to.eql(\"ZAR\");",
+                  "pm.expect(t.status).to.eql(\"paid_simulated\");",
+                  "pm.environment.set(\"bookingId\", b.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gigId\": \"{{liveGigId}}\",\n  \"packageId\": \"basic\",\n  \"startDate\": \"{{startDate}}\",\n  \"phone\": \"082 123 4567\",\n  \"brief\": \"Need a logo for my bakery please.\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2 | Valid - client books standard package",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));",
+                  "var jsonData = pm.response.json();",
+                  "var b = jsonData.booking;",
+                  "pm.expect(b.price).to.eql(600000);",
+                  "var t = b.transaction;",
+                  "pm.expect(t.sizeTier).to.eql(\"large\");",
+                  "pm.expect(t.platformCutPercent).to.eql(7);",
+                  "pm.expect(t.platformCutAmount).to.eql(42000);",
+                  "pm.expect(t.freelancerEarnings).to.eql(558000);",
+                  "pm.environment.set(\"bookingId2\", b.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gigId\": \"{{liveGigId}}\",\n  \"packageId\": \"standard\",\n  \"startDate\": \"{{startDate}}\",\n  \"phone\": \"082 123 4567\",\n  \"brief\": \"Need a logo for my bakery please.\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "3 | Invalid - client sends own price",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(JSON.stringify(jsonData.details)).to.include(\"price\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gigId\": \"{{liveGigId}}\",\n  \"packageId\": \"basic\",\n  \"startDate\": \"{{startDate}}\",\n  \"phone\": \"082 123 4567\",\n  \"brief\": \"Need a logo for my bakery please.\",\n  \"price\": 100\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4 | Invalid - freelancer cannot book",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{freelancerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gigId\": \"{{liveGigId}}\",\n  \"packageId\": \"basic\",\n  \"startDate\": \"{{startDate}}\",\n  \"phone\": \"082 123 4567\",\n  \"brief\": \"Need a logo for my bakery please.\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "5 | Invalid - no token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gigId\": \"{{liveGigId}}\",\n  \"packageId\": \"basic\",\n  \"startDate\": \"{{startDate}}\",\n  \"phone\": \"082 123 4567\",\n  \"brief\": \"Need a logo for my bakery please.\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "6 | Invalid - package not offered",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.error).to.eql(\"This gig does not offer that package\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gigId\": \"{{liveGigId}}\",\n  \"packageId\": \"premium\",\n  \"startDate\": \"{{startDate}}\",\n  \"phone\": \"082 123 4567\",\n  \"brief\": \"Need a logo for my bakery please.\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "7 | Invalid - deleted gig cannot be booked",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", () => pm.response.to.have.status(404));",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.error).to.eql(\"This gig is no longer available\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gigId\": \"{{draftGigId}}\",\n  \"packageId\": \"basic\",\n  \"startDate\": \"{{startDate}}\",\n  \"phone\": \"082 123 4567\",\n  \"brief\": \"Need a logo for my bakery please.\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "8 | Invalid - start date in the past",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(JSON.stringify(jsonData.details)).to.include(\"startDate\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gigId\": \"{{liveGigId}}\",\n  \"packageId\": \"basic\",\n  \"startDate\": \"2020-01-01\",\n  \"phone\": \"082 123 4567\",\n  \"brief\": \"Need a logo for my bakery please.\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "9 | Invalid - date that does not exist",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(JSON.stringify(jsonData.details)).to.include(\"startDate\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gigId\": \"{{liveGigId}}\",\n  \"packageId\": \"basic\",\n  \"startDate\": \"2027-02-30\",\n  \"phone\": \"082 123 4567\",\n  \"brief\": \"Need a logo for my bakery please.\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "10 | Invalid - phone not South African",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(JSON.stringify(jsonData.details)).to.include(\"phone\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gigId\": \"{{liveGigId}}\",\n  \"packageId\": \"basic\",\n  \"startDate\": \"{{startDate}}\",\n  \"phone\": \"12345\",\n  \"brief\": \"Need a logo for my bakery please.\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "11 | Invalid - script-only brief",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(JSON.stringify(jsonData.details)).to.include(\"brief\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gigId\": \"{{liveGigId}}\",\n  \"packageId\": \"basic\",\n  \"startDate\": \"{{startDate}}\",\n  \"phone\": \"082 123 4567\",\n  \"brief\": \"<script>alert(1)</script>\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "12 | Invalid - operator in gigId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.error).to.eql(\"Request contains disallowed keys\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gigId\": {\n    \"$ne\": null\n  },\n  \"packageId\": \"basic\",\n  \"startDate\": \"{{startDate}}\",\n  \"brief\": \"Need a logo for my bakery please.\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "13 | Invalid - malformed gigId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(JSON.stringify(jsonData.details)).to.include(\"gigId\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gigId\": \"not-an-id\",\n  \"packageId\": \"basic\",\n  \"startDate\": \"{{startDate}}\",\n  \"phone\": \"082 123 4567\",\n  \"brief\": \"Need a logo for my bakery please.\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "14 | Valid - client lists own bookings",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "var jsonData = pm.response.json();",
+                  "var ids = jsonData.bookings.map(b => b.id);",
+                  "pm.expect(ids).to.include(pm.environment.get(\"bookingId\"));",
+                  "pm.expect(ids).to.include(pm.environment.get(\"bookingId2\"));",
+                  "jsonData.bookings.forEach(b => {",
+                  "    pm.expect(b.transaction.reference).to.be.a(\"string\");",
+                  "    if (b.client) pm.expect(b.client.email).to.be.undefined;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/mine",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "mine"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "15 | Invalid - freelancer cannot use client list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{freelancerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/mine",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "mine"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "16 | Valid - client views own booking",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.booking.brief).to.be.a(\"string\");",
+                  "if (jsonData.booking.freelancer) pm.expect(jsonData.booking.freelancer.email).to.be.undefined;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/{{bookingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{bookingId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "17 | Valid - freelancer views booking on own gig",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "var jsonData = pm.response.json();",
+                  "pm.expect(jsonData.booking.transaction.freelancerEarnings).to.eql(141000);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{freelancerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/{{bookingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{bookingId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "18 | Invalid - other freelancer views booking",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{freelancerBToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/{{bookingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{bookingId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "19 | Valid - gig counts its bookings",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "var jsonData = pm.response.json();",
+                  "var liveGig = jsonData.gigs.find(g => g.id === pm.environment.get(\"liveGigId\"));",
+                  "pm.expect(liveGig).to.not.be.undefined;",
+                  "pm.expect(liveGig.bookingsCount).to.eql(2);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{freelancerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/gigs/mine",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "gigs",
+                "mine"
               ]
             }
           },

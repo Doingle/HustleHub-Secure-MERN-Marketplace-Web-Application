@@ -63,3 +63,42 @@ export function SearchBox({ className = '', id = 'site-search' }) {
     </form>
   );
 }
+
+export function AppHeader() {
+  const { user } = useAuth();
+  const navigation = NAV[user.role] || [];
+
+  return (
+    <header className="app-header">
+      <div className="app-header__inner">
+        <div className="app-header__brand">
+          <Logo to={homeFor(user)} />
+        </div>
+        <nav className="app-nav" aria-label="Main navigation">
+          {navigation.map(({ to, label, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) => `nav-pill${isActive ? ' active' : ''}`}
+            >
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+        <SearchBox className="app-header__search" />
+        <div className="app-header__spacer" />
+        <div className="app-header__actions">
+          {user.role === 'freelancer' ? (
+            <Link to={CREATE_GIG.to} className="btn btn--primary app-header__create">
+              <Plus size={18} aria-hidden="true" />
+              {CREATE_GIG.label}
+            </Link>
+          ) : null}
+          <NotificationsMenu />
+          <UserMenu />
+        </div>
+      </div>
+    </header>
+  );
+}

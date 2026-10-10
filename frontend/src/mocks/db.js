@@ -3,7 +3,7 @@ import { config } from '../config';
 import { DEMO_PASSWORD, seedBookings, seedGigs, seedReports, seedUsers } from './seed';
 
 const STORAGE_KEY = 'hh.mockdb.v1';
-const VERSION = 1;
+const VERSION = 2;
 
 let db = null;
 

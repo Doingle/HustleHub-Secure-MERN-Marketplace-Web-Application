@@ -12,7 +12,7 @@ export function imageSrcSet(src, widths = [400, 800]) {
   if (!src || !src.startsWith(PEXELS_HOST)) return undefined;
   return widths.map((w) => `${imageUrl(src, w)} ${w}w`).join(', ');
 }
-. */
+
 export function fileToDataUrl(file, maxSize = 1000) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

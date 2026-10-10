@@ -275,3 +275,4 @@ export function GigPanel({ gigId, onClose, linkFor, onSelectGig, variant = 'inli
       ) : null}
     </section>
   );
+}

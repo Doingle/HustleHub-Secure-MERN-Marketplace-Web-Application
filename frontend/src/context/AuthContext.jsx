@@ -17,6 +17,8 @@ export function homeFor(user) {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => tokenStore.getUser());
   const [sessionExpired, setSessionExpired] = useState(false);
+  // The pending 2FA token after a right password. Memory only, never sessionStorage.
+  const [pendingTwoFactor, setPendingTwoFactor] = useState(null);
 
   const expireSession = useCallback(() => {
     // Keep `user` so the current page stays behind the "session ended" dialog,
@@ -46,13 +48,28 @@ export function AuthProvider({ children }) {
       });
   }, []);
 
-  const login = useCallback(async (email, password) => {
-    const { token, user: loggedIn } = await authApi.login(email, password);
+  const startSession = useCallback((token, loggedIn) => {
     tokenStore.set(token, loggedIn);
     setUser(loggedIn);
     setSessionExpired(false);
+    setPendingTwoFactor(null);
     return loggedIn;
   }, []);
+
+  const login = useCallback(
+    async (email, password) => {
+      const result = await authApi.login(email, password);
+      // Right password on a 2FA account: no session until the code step passes.
+      if (result.pendingToken) {
+        setPendingTwoFactor({ stage: result.twoFactorSetupRequired ? 'setup' : 'verify', token: result.pendingToken });
+        return null;
+      }
+      return startSession(result.token, result.user);
+    },
+    [startSession],
+  );
+
+  const cancelTwoFactor = useCallback(() => setPendingTwoFactor(null), []);
 
   const register = useCallback(
     async (details) => {
@@ -65,6 +82,7 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(() => {
     tokenStore.clear();
+    setPendingTwoFactor(null);
     setUser(null);
     setSessionExpired(false);
   }, []);
@@ -75,8 +93,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, sessionExpired, login, register, logout, updateUser, expireSession }),
-    [user, sessionExpired, login, register, logout, updateUser, expireSession],
+    () => ({ user, sessionExpired, login, register, logout, updateUser, expireSession, pendingTwoFactor, startSession, cancelTwoFactor }),
+    [user, sessionExpired, login, register, logout, updateUser, expireSession, pendingTwoFactor, startSession, cancelTwoFactor],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

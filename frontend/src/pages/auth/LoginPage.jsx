@@ -4,6 +4,7 @@ import { CircleAlert, Lock, Timer } from 'lucide-react';
 import { homeFor, useAuth } from '../../context/AuthContext';
 import { AuthLayout } from '../../components/layout/AuthLayout';
 import { ClientShowcase } from '../../components/auth/AuthShowcase';
+import { TwoFactorLoginStep } from '../../components/auth/TwoFactorLoginStep';
 import { Field, PasswordInput } from '../../components/ui/Field';
 import { safeRedirectPath, validateEmail } from '../../utils/validation';
 
@@ -23,7 +24,7 @@ function mmss(seconds) {
 }
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, pendingTwoFactor } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [email, setEmail] = useState('');
@@ -34,6 +35,12 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const remaining = useCountdown(lockedUntil);
   const locked = remaining > 0;
+
+  // Same landing for a password only login and for one finished with a 2FA code.
+  function finishLogin(user) {
+    const target = safeRedirectPath(params.get('next'));
+    navigate(target || homeFor(user), { replace: true });
+  }
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -50,8 +57,12 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const user = await login(email.trim(), password);
-      const target = safeRedirectPath(params.get('next'));
-      navigate(target || homeFor(user), { replace: true });
+      // No user yet means the 2FA step is showing next.
+      if (!user) {
+        setPassword('');
+        return;
+      }
+      finishLogin(user);
     } catch (err) {
       setPassword('');
       if (err.status === 429) {
@@ -64,6 +75,14 @@ export default function LoginPage() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  if (pendingTwoFactor) {
+    return (
+      <AuthLayout showcase={<ClientShowcase />}>
+        <TwoFactorLoginStep onSignedIn={finishLogin} />
+      </AuthLayout>
+    );
   }
 
   return (

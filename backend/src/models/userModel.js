@@ -13,6 +13,20 @@ const SELF_REGISTER_ROLES = ['client', 'freelancer'];
 //a suspended account is locked out immediately: it cannot log in and its existing tokens are rejected (see requireAuth)
 const STATUSES = ['active', 'suspended'];
 
+//-----------------------------
+//two factor state with the secret encrypted
+const twoFactorSchema = new mongoose.Schema(
+    {
+        enabled: { type: Boolean, default: false },
+        secret: { type: String, default: null },
+        pendingSecret: { type: String, default: null },
+        lastUsedStep: { type: Number, default: 0 },
+        failedAttempts: { type: Number, default: 0 },
+        lockedUntil: { type: Date, default: null },
+    },
+    { _id: false }
+);
+
 const userSchema = new mongoose.Schema(
     {
         fullName: { type: String, trim: true },
@@ -23,6 +37,8 @@ const userSchema = new mongoose.Schema(
         status: { type: String, enum: STATUSES, default: 'active', required: true },
         //display only: prices are always stored and charged in rand, this just picks the currency they are shown in
         preferredCurrency: { type: String, enum: CURRENCY_CODES, default: BASE_CURRENCY },
+        //never selected unless asked for so it stays out of req.user and every response
+        twoFactor: { type: twoFactorSchema, default: () => ({}), select: false },
     },
     { timestamps: true }
 );

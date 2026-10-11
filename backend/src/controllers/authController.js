@@ -19,8 +19,14 @@ async function register(req, res, next) {
 async function login(req, res, next) {
     try {
         const { email, password } = req.body;
-        const { token, user } = await authService.loginUser(email, password);
-        res.status(200).json({ message: 'Login successful', token, user });
+        const result = await authService.loginUser(email, password);
+
+        //password passed but a code is still needed
+        if (result.pendingToken) {
+            return res.status(200).json(result);
+        }
+
+        res.status(200).json({ message: 'Login successful', token: result.token, user: result.user });
     } catch (err) {
         next(err);
     }

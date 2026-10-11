@@ -2,6 +2,7 @@
 export { ApiError, request } from './client';
 export { tokenStore } from './tokenStore';
 export { authApi } from './auth';
+export { twoFactorApi } from './twoFactor';
 export { gigsApi } from './gigs';
 export { bookingsApi } from './bookings';
 export { usersApi, notificationsApi } from './users';

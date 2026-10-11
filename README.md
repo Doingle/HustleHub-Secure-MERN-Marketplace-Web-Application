@@ -278,6 +278,9 @@ Accounts with the `admin` role must use 2FA. An admin without it receives `twoFa
 
 Each route that checks a code uses `twoFactorLimiter`, which allows 5 attempts per IP address in 15 minutes (`RATE_LIMIT_2FA_MAX`).
 
+### In the app
+The login page asks for the 6 digit code as a second step for accounts with 2FA on, and takes admins through setup on their first login. The setup screen draws the QR code inside the browser from the `otpauth://` link, so the secret is never sent to an outside QR service. The pending token is held in React state only and is never written to `sessionStorage`, and a rejected pending token does not trigger the session ended dialog. Signed in users can turn 2FA on or off from the account menu.
+
 **Known limitations:** Sessions are stateless JWTs, so turning 2FA on does not end sessions that were already open. Those expire within the hour. Backup codes are not implemented, so a user who loses their authenticator app cannot sign in until the account is reset in the database. Outside production a missing `TOTP_ENCRYPTION_KEY` falls back to a key derived from `JWT_SECRET`, which means changing `JWT_SECRET` in development makes existing secrets unreadable.
 
 **Benefits for HustleHub+:** A password alone is a single point of failure for accounts that hold booking history and income figures, and admin accounts can also take down gigs and read every transaction. Passwords reused from other breached sites are the most common way into accounts like these, and a second factor makes such a password useless without the user's phone. Requiring it for admins protects the accounts that can do the most damage, while keeping it optional for clients and freelancers avoids extra steps for someone making a single booking.

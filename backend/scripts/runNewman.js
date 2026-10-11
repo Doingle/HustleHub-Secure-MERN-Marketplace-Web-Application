@@ -49,7 +49,15 @@ const ADMIN_PASSWORD = `Aa1!${crypto.randomBytes(12).toString('base64url')}`;
 //(they are not signed with your real JWT_SECRET and the users they point at are deleted at the end of the run)
 const TEST_JWT_SECRET = crypto.randomBytes(32).toString('hex');
 
-const RELAXED = { RATE_LIMIT_REGISTER_MAX: '1000', RATE_LIMIT_LOGIN_MAX: '1000' };
+//the functional suites make dozens of registrations, gigs, bookings and reports from one IP, so every limiter is opened wide for them
+const RELAXED = {
+    RATE_LIMIT_REGISTER_MAX: '1000',
+    RATE_LIMIT_LOGIN_MAX: '1000',
+    RATE_LIMIT_BOOKING_MAX: '1000',
+    RATE_LIMIT_REPORT_MAX: '1000',
+    RATE_LIMIT_GIG_WRITE_MAX: '1000',
+    RATE_LIMIT_BOOKING_UPDATE_MAX: '1000',
+};
 const STRICT = { RATE_LIMIT_REGISTER_MAX: '3', RATE_LIMIT_LOGIN_MAX: '3' };
 
 const SUITES = [

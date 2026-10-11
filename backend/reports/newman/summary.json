@@ -1,18 +1,18 @@
 {
-  "ranAt": "2026-10-10T09:03:18.117Z",
+  "ranAt": "2026-10-11T08:02:43.988Z",
   "results": [
     {
       "suite": "part1-auth",
-      "requests": 37,
-      "assertions": 56,
+      "requests": 98,
+      "assertions": 117,
       "failedAssertions": 0,
       "failedRequests": 0,
       "errors": 0
     },
     {
       "suite": "admin-rbac-security",
-      "requests": 52,
-      "assertions": 105,
+      "requests": 97,
+      "assertions": 181,
       "failedAssertions": 0,
       "failedRequests": 0,
       "errors": 0

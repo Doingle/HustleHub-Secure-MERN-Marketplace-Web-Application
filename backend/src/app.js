@@ -32,6 +32,10 @@ app.use('/api/admin', adminRoutes);
 
 //-----------------------------
 //gig marketplace routes all behind requireAuth
+//reporting a gig (POST /api/gigs/:id/reports), mounted first so it carries its own auth and rate limit
+const reportRoutes = require('./routes/reportRoutes');
+app.use('/api/gigs', reportRoutes);
+
 const gigRoutes = require('./routes/gigRoutes');
 app.use('/api/gigs', gigRoutes);
 

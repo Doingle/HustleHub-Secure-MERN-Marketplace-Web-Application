@@ -26,6 +26,11 @@ const authRoutes = require('./routes/authRoutes');
 
 app.use('/api/auth', authRoutes);
 
+//-----------------------------
+//two factor setup and the code step of login
+const twoFactorRoutes = require('./routes/twoFactorRoutes');
+app.use('/api/auth/2fa', twoFactorRoutes);
+
 //admin only (the router enforces requireAuth + requireRole('admin') for everything inside it)
 const adminRoutes = require('./routes/adminRoutes');
 app.use('/api/admin', adminRoutes);

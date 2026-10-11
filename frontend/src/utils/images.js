@@ -13,26 +13,27 @@ export function imageSrcSet(src, widths = [400, 800]) {
   return widths.map((w) => `${imageUrl(src, w)} ${w}w`).join(', ');
 }
 
-export function fileToDataUrl(file, maxSize = 1000) {
+/**
+ * Loads an image link in the browser to prove it works → its width / height ratio.
+ * Rejects if the link doesn't load as an image within `timeoutMs`.
+ */
+export function loadImageRatio(src, timeoutMs = 10000) {
   return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Could not read that file.'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('That file is not a valid image.'));
-      img.onload = () => {
-        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve({
-          url: canvas.toDataURL('image/jpeg', 0.85),
-          ratio: img.width / img.height,
-        });
-      };
-      img.src = reader.result;
+    const img = new Image();
+    const timer = setTimeout(() => {
+      img.src = '';
+      reject(new Error('Image took too long to load.'));
+    }, timeoutMs);
+    img.onload = () => {
+      clearTimeout(timer);
+      if (img.naturalWidth && img.naturalHeight) resolve(img.naturalWidth / img.naturalHeight);
+      else reject(new Error('That link is not an image.'));
     };
-    reader.readAsDataURL(file);
+    img.onerror = () => {
+      clearTimeout(timer);
+      reject(new Error('That link is not an image.'));
+    };
+    // A small Pexels rendition is enough to read the shape.
+    img.src = imageUrl(src, 300);
   });
 }

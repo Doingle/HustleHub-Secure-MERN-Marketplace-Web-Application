@@ -11,9 +11,9 @@ import {
   validatePhone,
   validateIntRange,
   validateRevisions,
+  validateCoverUrl,
   validateSafeText,
 } from '../utils/validation';
-import { fileToDataUrl } from '../utils/images';
 import { getDb, hashPassword, randomId, saveDb } from './db';
 
 // ---------------------------------------------------------------------------
@@ -114,8 +114,8 @@ export async function mockTransport({ method, path, body, token }) {
 
     if (takeSimulatedFailure(method)) throw new Error('Simulated failure');
 
-    // Bodies are JSON-serialised, just like a real request (FormData is passed through).
-    const payload = body instanceof FormData || body === undefined ? body : JSON.parse(JSON.stringify(body));
+    // Bodies are JSON-serialised, just like a real request.
+    const payload = body === undefined ? body : JSON.parse(JSON.stringify(body));
     const result = await route.handler({ db, me, params, query, body: payload ?? {} });
     if (method !== 'GET') saveDb();
     return { status: result.status, headers: headersOf(result.headers), data: result.data };
@@ -318,10 +318,14 @@ function cleanGigInput(body, { requireComplete }) {
   const tags = Array.isArray(body.tags) ? body.tags : [];
   out.tags = [...new Set(tags.map((t) => stripHtml(String(t)).trim().toLowerCase()).filter(Boolean))].slice(0, LIMITS.tagMax);
 
+  // Images are https links only, like the real backend (there is no upload endpoint).
   const images = Array.isArray(body.images) ? body.images.slice(0, 3) : [];
-  out.images = images
-    .filter((i) => typeof i?.src === 'string' && (i.src.startsWith('data:image/') || i.src.startsWith('https://images.pexels.com/')))
-    .map((i) => ({ src: i.src, alt: stripHtml(String(i.alt || '')).slice(0, 140) }));
+  images.forEach((i, index) => {
+    if (typeof i?.src !== 'string' || !i.src.trim() || validateCoverUrl(i.src)) {
+      errors.push(issue(`images.${index}.src`, 'Images must be https links'));
+    }
+  });
+  out.images = images.map((i) => ({ src: String(i?.src ?? '').trim(), alt: stripHtml(String(i?.alt || '')).slice(0, 140) }));
 
   const ratio = Number(body.coverRatio);
   out.coverRatio = Number.isFinite(ratio) ? Math.min(1.33, Math.max(0.75, ratio)) : 0.8;
@@ -535,15 +539,6 @@ on('POST', '/gigs/:id/reports', ({ db, me, params, body }) => {
   db.reports.push(report);
   return reply(201, { report: { id: report.id, status: report.status } });
 }, { roles: ['client', 'freelancer'] });
-
-on('POST', '/uploads/cover', async ({ body }) => {
-  const file = body instanceof FormData ? body.get('cover') : null;
-  if (!(file instanceof File)) throw invalid([issue('cover', 'Choose an image to upload.')]);
-  if (!['image/jpeg', 'image/png'].includes(file.type)) throw invalid([issue('cover', 'Upload a JPG or PNG image.')]);
-  if (file.size > LIMITS.coverMaxBytes) throw invalid([issue('cover', 'Choose an image up to 2 MB.')]);
-  const { url, ratio } = await fileToDataUrl(file);
-  return reply(201, { url, ratio });
-}, { roles: ['freelancer'] });
 
 // ---------------------------------------------------------------------------
 // Bookings & transactions

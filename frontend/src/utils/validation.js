@@ -17,7 +17,7 @@ export const LIMITS = {
   briefMax: 500,
   tagMax: 5,
   tagLength: 20,
-  coverMaxBytes: 2 * 1024 * 1024,
+  imageUrlMax: 2048,
 };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -26,6 +26,8 @@ const NAME_RE = /^[\p{L}][\p{L}\s'.-]*$/u;
 const SAFE_TEXT_RE = /^[\p{L}\p{N}\s&,.'’"“”\-–—()/+!?:;#%↔→←]+$/u;
 const TAG_RE = /^[\p{L}\p{N}][\p{L}\p{N} -]*$/u;
 const SA_PHONE_RE = /^(\+27|0)[1-9]\d{8}$/;
+// Same rule as the backend's gig image check: an https link with no spaces or markup characters
+const HTTPS_URL_RE = /^https:\/\/[^\s<>"']+$/;
 
 export function validateEmail(value) {
   const email = value.trim();
@@ -142,10 +144,12 @@ export function validatePhone(value) {
   return null;
 }
 
-export function validateCoverFile(file) {
-  if (!file) return null;
-  if (!['image/jpeg', 'image/png'].includes(file.type)) return 'Upload a JPG or PNG image.';
-  if (file.size > LIMITS.coverMaxBytes) return 'Choose an image up to 2 MB.';
+/** Cover image link: optional, but when given it must be an https:// link the backend will accept. */
+export function validateCoverUrl(value) {
+  const url = String(value ?? '').trim();
+  if (!url) return null;
+  if (url.length > LIMITS.imageUrlMax) return `Use a link of ${LIMITS.imageUrlMax} characters or fewer.`;
+  if (!HTTPS_URL_RE.test(url)) return 'Use a link that starts with https://';
   return null;
 }
 

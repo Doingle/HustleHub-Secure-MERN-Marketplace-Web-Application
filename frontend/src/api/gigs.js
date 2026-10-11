@@ -41,11 +41,4 @@ export const gigsApi = {
   report(id, { reason, details }) {
     return request(`/gigs/${enc(id)}/reports`, { method: 'POST', body: { reason, details } });
   },
-
-  /** multipart/form-data with a "cover" file (JPG/PNG, ≤ 2 MB) → { url, ratio } */
-  uploadCover(file) {
-    const form = new FormData();
-    form.append('cover', file);
-    return request('/uploads/cover', { method: 'POST', body: form });
-  },
 };

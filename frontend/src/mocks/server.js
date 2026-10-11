@@ -1,7 +1,7 @@
 import { config } from '../config';
 import { CATEGORIES, getCategory } from '../constants/categories';
 import { BASE_CURRENCY, isSupportedCurrency } from '../constants/currencies';
-import { displayName, formatMonthYear, formatPackageTerms, formatMoney, formatDate } from '../utils/format';
+import { displayName, formatMonthYear } from '../utils/format';
 import {
   LIMITS,
   normalisePhone,
@@ -9,11 +9,12 @@ import {
   validateDelivery,
   validateEmail,
   validatePhone,
-  validatePrice,
+  validateIntRange,
   validateRevisions,
+  validateCoverUrl,
   validateSafeText,
 } from '../utils/validation';
-import { fileToDataUrl } from '../utils/images';
+import { feeForCents } from '../utils/platformFee';
 import { getDb, hashPassword, randomId, saveDb } from './db';
 
 // ---------------------------------------------------------------------------
@@ -114,8 +115,8 @@ export async function mockTransport({ method, path, body, token }) {
 
     if (takeSimulatedFailure(method)) throw new Error('Simulated failure');
 
-    // Bodies are JSON-serialised, just like a real request (FormData is passed through).
-    const payload = body instanceof FormData || body === undefined ? body : JSON.parse(JSON.stringify(body));
+    // Bodies are JSON-serialised, just like a real request.
+    const payload = body === undefined ? body : JSON.parse(JSON.stringify(body));
     const result = await route.handler({ db, me, params, query, body: payload ?? {} });
     if (method !== 'GET') saveDb();
     return { status: result.status, headers: headersOf(result.headers), data: result.data };
@@ -144,8 +145,6 @@ function publicUser(u) {
     id: u.id,
     displayName: displayName(u.fullName),
     role: u.role,
-    headline: u.headline,
-    city: u.city,
     tone: u.tone ?? null,
   };
 }
@@ -233,10 +232,17 @@ function bookingView(db, b, viewer) {
       id: txn.id,
       amount: txn.amount,
       currency: txn.currency,
+      ...txnSplit(txn),
       status: txn.status,
       createdAt: txn.createdAt,
     },
   };
+}
+
+/** The HustleHub+ cut on a transaction, in cents, with the same field names as the real backend. */
+function txnSplit(txn) {
+  const { sizeTier, percent, feeCents, earningsCents } = feeForCents(txn.amount);
+  return { sizeTier, platformCutPercent: percent, platformCutAmount: feeCents, freelancerEarnings: earningsCents };
 }
 
 const byNewest = (key) => (a, b) => new Date(b[key]) - new Date(a[key]);
@@ -287,7 +293,12 @@ function cleanGigInput(body, { requireComplete }) {
       const deliveryDays = parseIntStrict(p.deliveryDays);
       const revisions = p.revisions === null ? null : parseIntStrict(p.revisions);
       if (requireComplete || p.price !== null) {
-        const e = validatePrice(p.price);
+        // Prices arrive in whole cents, like the real backend expects.
+        const e = validateIntRange(p.price, {
+          min: LIMITS.priceMin * 100,
+          max: LIMITS.priceMax * 100,
+          message: 'Enter a price from R 50 to R 100 000',
+        });
         if (e) errors.push(issue(`packages.${p.id}.price`, e));
       }
       if (requireComplete || p.deliveryDays !== null) {
@@ -315,10 +326,14 @@ function cleanGigInput(body, { requireComplete }) {
   const tags = Array.isArray(body.tags) ? body.tags : [];
   out.tags = [...new Set(tags.map((t) => stripHtml(String(t)).trim().toLowerCase()).filter(Boolean))].slice(0, LIMITS.tagMax);
 
+  // Images are https links only, like the real backend (there is no upload endpoint).
   const images = Array.isArray(body.images) ? body.images.slice(0, 3) : [];
-  out.images = images
-    .filter((i) => typeof i?.src === 'string' && (i.src.startsWith('data:image/') || i.src.startsWith('https://images.pexels.com/')))
-    .map((i) => ({ src: i.src, alt: stripHtml(String(i.alt || '')).slice(0, 140) }));
+  images.forEach((i, index) => {
+    if (typeof i?.src !== 'string' || !i.src.trim() || validateCoverUrl(i.src)) {
+      errors.push(issue(`images.${index}.src`, 'Images must be https links'));
+    }
+  });
+  out.images = images.map((i) => ({ src: String(i?.src ?? '').trim(), alt: stripHtml(String(i?.alt || '')).slice(0, 140) }));
 
   const ratio = Number(body.coverRatio);
   out.coverRatio = Number.isFinite(ratio) ? Math.min(1.33, Math.max(0.75, ratio)) : 0.8;
@@ -376,10 +391,7 @@ on('POST', '/auth/register', async ({ db, body }) => {
     email,
     role: accountType,
     status: 'active',
-    headline: '',
-    city: '',
     joinedAt: new Date().toISOString(),
-    notificationsSeenAt: new Date().toISOString(),
     salt,
     passwordHash: await hashPassword(password, salt),
   };
@@ -415,17 +427,13 @@ on('POST', '/auth/login', async ({ db, body }) => {
 
 on('GET', '/auth/me', ({ me }) => reply(200, { user: selfUser(me) }));
 
-on('POST', '/auth/forgot-password', () =>
-  reply(202, { message: "If an account exists for that email, we've sent a link to reset the password." }),
-{ auth: false });
-
 // ---------------------------------------------------------------------------
 // Gigs
 // ---------------------------------------------------------------------------
 function matchesQuery(db, g, q) {
   if (!q) return true;
   const owner = userById(db, g.ownerId);
-  const haystack = [g.title, getCategory(g.category).label, g.tags.join(' '), owner.fullName, owner.headline, g.description]
+  const haystack = [g.title, getCategory(g.category).label, g.tags.join(' '), owner.fullName, g.description]
     .join(' ')
     .toLowerCase();
   return q
@@ -540,15 +548,6 @@ on('POST', '/gigs/:id/reports', ({ db, me, params, body }) => {
   return reply(201, { report: { id: report.id, status: report.status } });
 }, { roles: ['client', 'freelancer'] });
 
-on('POST', '/uploads/cover', async ({ body }) => {
-  const file = body instanceof FormData ? body.get('cover') : null;
-  if (!(file instanceof File)) throw invalid([issue('cover', 'Choose an image to upload.')]);
-  if (!['image/jpeg', 'image/png'].includes(file.type)) throw invalid([issue('cover', 'Upload a JPG or PNG image.')]);
-  if (file.size > LIMITS.coverMaxBytes) throw invalid([issue('cover', 'Choose an image up to 2 MB.')]);
-  const { url, ratio } = await fileToDataUrl(file);
-  return reply(201, { url, ratio });
-}, { roles: ['freelancer'] });
-
 // ---------------------------------------------------------------------------
 // Bookings & transactions
 // ---------------------------------------------------------------------------
@@ -629,93 +628,21 @@ on('GET', '/bookings/mine', ({ db, me }) => {
 on('GET', '/bookings/received', ({ db, me }) => {
   const mine = db.bookings.filter((b) => b.freelancerId === me.id).sort(byNewest('createdAt'));
   const earning = mine.filter((b) => b.status !== 'cancelled');
+  // Like the backend: earnings are what's left after the HustleHub+ cut, all in cents.
+  const sum = (list, pick) => list.reduce((total, b) => total + pick(feeForCents(b.price), b), 0);
   return reply(200, {
     bookings: mine.map((b) => bookingView(db, b, me)),
     summary: {
-      totalEarned: earning.reduce((sum, b) => sum + b.price, 0),
-      monthEarned: earning.filter((b) => isSameMonth(b.createdAt)).reduce((sum, b) => sum + b.price, 0),
+      currency: 'ZAR',
+      totalGross: sum(earning, (_, b) => b.price),
+      totalPlatformCut: sum(earning, (split) => split.feeCents),
+      totalEarned: sum(earning, (split) => split.earningsCents),
+      monthEarned: sum(earning.filter((b) => isSameMonth(b.createdAt)), (split) => split.earningsCents),
+      paidCount: earning.length,
       monthLabel: formatMonthYear(new Date()),
     },
   });
 }, { roles: ['freelancer'] });
-
-// ---------------------------------------------------------------------------
-// Profiles & notifications
-// ---------------------------------------------------------------------------
-on('GET', '/users/:id', ({ db, me, params }) => {
-  const u = userById(db, params.id);
-  const visible = u && u.role === 'freelancer' && (u.status === 'active' || me.role === 'admin' || me.id === u.id);
-  if (!visible) throw new HttpError(404, "We couldn't find that profile.");
-  const gigs = db.gigs
-    .filter((g) => g.ownerId === u.id && g.status === 'live')
-    .sort(byNewest('createdAt'))
-    .map((g) => gigSummary(db, g));
-  return reply(200, { user: { ...publicUser(u), joinedAt: u.joinedAt }, gigs });
-});
-
-on('PATCH', '/users/me', ({ me, body }) => {
-  const errors = [];
-  const fullName = typeof body.fullName === 'string' ? body.fullName.trim() : '';
-  if (fullName.length < LIMITS.nameMin || fullName.length > LIMITS.nameMax || /[<>]/.test(fullName)) {
-    errors.push(issue('fullName', `Use ${LIMITS.nameMin} to ${LIMITS.nameMax} letters.`));
-  }
-  const headline = typeof body.headline === 'string' ? body.headline.trim() : '';
-  const headlineErr = validateSafeText(headline, { label: 'headline', max: 40, required: false });
-  if (headlineErr) errors.push(issue('headline', headlineErr));
-  const city = typeof body.city === 'string' ? body.city.trim() : '';
-  const cityErr = validateSafeText(city, { label: 'city', max: 40, required: false });
-  if (cityErr) errors.push(issue('city', cityErr));
-  if (errors.length) throw invalid(errors);
-
-  Object.assign(me, { fullName, headline, city });
-  return reply(200, { user: selfUser(me) });
-});
-
-on('GET', '/notifications', ({ db, me }) => {
-  let items = [];
-  if (me.role === 'freelancer') {
-    items = db.bookings
-      .filter((b) => b.freelancerId === me.id)
-      .map((b) => {
-        const client = userById(db, b.clientId);
-        return {
-          id: `ntf_${b.id}`,
-          kind: 'booking.new',
-          createdAt: b.createdAt,
-          actor: publicUser(client),
-          label: 'New booking',
-          text: `${displayName(client.fullName)} booked your ${b.packageName} package`,
-          meta: `${formatMoney(b.price)} · starts ${formatDate(b.startDate)}`,
-          href: '/freelancer/income',
-        };
-      });
-  } else if (me.role === 'client') {
-    items = db.bookings
-      .filter((b) => b.clientId === me.id)
-      .map((b) => {
-        const freelancer = userById(db, b.freelancerId);
-        return {
-          id: `ntf_${b.id}`,
-          kind: 'booking.confirmed',
-          createdAt: b.createdAt,
-          actor: publicUser(freelancer),
-          label: 'Booking placed',
-          text: `${b.gigTitle} with ${displayName(freelancer.fullName)}`,
-          meta: `${b.packageName} · ${formatPackageTerms(b)}`,
-          href: '/bookings',
-        };
-      });
-  }
-  items.sort(byNewest('createdAt'));
-  const seen = new Date(me.notificationsSeenAt || 0);
-  const notifications = items.slice(0, 8).map((n) => ({ ...n, unread: new Date(n.createdAt) > seen }));
-  return reply(200, { notifications, unread: notifications.filter((n) => n.unread).length });
-}, { roles: ['client', 'freelancer'] });
-
-on('POST', '/notifications/read', ({ me }) => {
-  me.notificationsSeenAt = new Date().toISOString();
-  return reply(200, { ok: true });
-}, { roles: ['client', 'freelancer'] });
 
 // ---------------------------------------------------------------------------
 // Display currency
@@ -822,6 +749,8 @@ on('GET', '/admin/transactions', ({ db }) => {
       id: t.id,
       bookingId: t.bookingId,
       amount: t.amount,
+      currency: t.currency,
+      ...txnSplit(t),
       status: t.status,
       createdAt: t.createdAt,
       gigTitle: b?.gigTitle ?? '—',
@@ -829,14 +758,23 @@ on('GET', '/admin/transactions', ({ db }) => {
       to: publicUser(userById(db, t.toUserId)),
     };
   });
-  const volume = (list) => list.reduce((sum, t) => sum + t.amount, 0);
+  // Like the backend, only paid records count towards the money totals.
+  const paid = transactions.filter((t) => t.status === 'paid_simulated');
+  const thisMonth = paid.filter((t) => isSameMonth(t.createdAt));
+  const total = (list, key) => list.reduce((sum, t) => sum + t[key], 0);
   return reply(200, {
     transactions,
     summary: {
-      totalVolume: volume(transactions),
-      monthVolume: volume(transactions.filter((t) => isSameMonth(t.createdAt))),
+      unit: 'cents',
+      currency: 'ZAR',
+      totalVolume: total(paid, 'amount'),
+      monthVolume: total(thisMonth, 'amount'),
+      totalCut: total(paid, 'platformCutAmount'),
+      monthCut: total(thisMonth, 'platformCutAmount'),
+      totalFreelancerEarnings: total(paid, 'freelancerEarnings'),
       monthLabel: formatMonthYear(new Date()),
       count: transactions.length,
+      paidCount: paid.length,
     },
   });
 }, ADMIN);

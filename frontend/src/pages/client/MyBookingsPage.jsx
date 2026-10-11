@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { bookingsApi } from '../../api';
 import { useApi } from '../../hooks/useApi';
-import { formatDate, formatMoney } from '../../utils/format';
+import { formatDate } from '../../utils/format';
 import { ReceiptModal } from '../../components/gigs/ReceiptModal';
+import { Amount } from '../../components/ui/Amount';
 import { CoverImage } from '../../components/ui/CoverImage';
 import { LoadingBlock, ServerErrorState } from '../../components/ui/States';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -136,7 +137,7 @@ export default function MyBookingsPage() {
                         <StatusBadge status={b.status} />
                       </td>
                       <td data-label="Amount" className="num nowrap">
-                        {formatMoney(b.price)}
+                        <Amount value={b.price} />
                       </td>
                       <td className="num cell-action">
                         <button type="button" className="btn btn--secondary" onClick={() => setReceipt(b)}>

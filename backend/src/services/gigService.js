@@ -17,19 +17,6 @@ function escapeRegex(text) {
 }
 
 //-----------------------------
-//public owner card with profile slots
-function ownerView(owner) {
-    const card = publicUser(owner);
-
-    //owner may be missing if the account is gone
-    if (!card) {
-        return null;
-    }
-
-    return { ...card, headline: null, city: null };
-}
-
-//-----------------------------
 //cheapest priced package or null
 function fromPrice(gig) {
     const prices = gig.packages.map((pkg) => pkg.price).filter((price) => Number.isInteger(price));
@@ -56,7 +43,8 @@ function gigSummary(gig) {
         fromPrice: fromPrice(gig),
         createdAt: gig.createdAt,
         updatedAt: gig.updatedAt,
-        owner: ownerView(gig.freelancer),
+        //public card, null if the account is gone
+        owner: publicUser(gig.freelancer),
     };
 }
 

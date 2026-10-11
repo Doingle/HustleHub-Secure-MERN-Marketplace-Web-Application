@@ -87,6 +87,30 @@ describe('Display currency', () => {
     expect(within(dialog).getByRole('button', { name: /Confirm booking · R\s2\s400/ })).toBeInTheDocument();
   });
 
+  it('shows booking amounts and receipts in rand with the conversion under them', async () => {
+    await preferCurrency('EUR');
+    const { user, container } = renderApp('/bookings');
+
+    const amount = await waitFor(() => {
+      const cell = container.querySelector('td[data-label="Amount"]');
+      expect(cell).not.toBeNull();
+      return cell;
+    });
+    expect(amount).toHaveTextContent(/^R\s[\d\s]+≈ €[\d,.]+$/);
+
+    await user.click(screen.getAllByRole('button', { name: 'View receipt' })[0]);
+    const receipt = await screen.findByRole('dialog', { name: 'Receipt' });
+    expect(within(receipt).getByText(/^≈ €[\d,.]+ at today's rate$/)).toBeInTheDocument();
+  });
+
+  it('leaves booking amounts and receipts as plain rand when rand is chosen', async () => {
+    const { user, container } = renderApp('/bookings');
+    await user.click((await screen.findAllByRole('button', { name: 'View receipt' }))[0]);
+    await screen.findByRole('dialog', { name: 'Receipt' });
+
+    expect(container.ownerDocument.querySelector('.amount-approx')).toBeNull();
+  });
+
   it('falls back to rand when exchange rates are unavailable', async () => {
     vi.spyOn(currencyApi, 'rates').mockRejectedValue(new ApiError({ status: 503, message: 'Exchange rates are unavailable' }));
     await preferCurrency('USD');
@@ -113,5 +137,33 @@ describe('Display currency', () => {
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(/changed currency a lot/);
     expect(firstPriceTag(container)).toHaveTextContent(/^From R/);
     expect(tokenStore.getUser().preferredCurrency).toBe('ZAR');
+  });
+});
+
+describe('Display currency for freelancers', () => {
+  beforeEach(async () => {
+    await loginAs('freelancer');
+  });
+
+  it('converts the gig prices on My gigs once a currency is picked', async () => {
+    const { user, container } = renderApp('/freelancer/gigs');
+    const firstGigPrice = () => container.querySelector('.fgig__price');
+    await waitFor(() => expect(firstGigPrice()).toHaveTextContent(/^From R\s1\s200$/));
+
+    const dialog = await openCurrencyDialog(user, container);
+    await user.click(within(dialog).getByRole('button', { name: /Show prices in/ }));
+    await user.click(within(dialog).getByRole('option', { name: /US dollar/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save choice' }));
+
+    await waitFor(() => expect(firstGigPrice()).toHaveTextContent('From ≈ $66.00'));
+  });
+
+  it('keeps income in rand, with the converted figure under it', async () => {
+    await preferCurrency('USD');
+    const { container } = renderApp('/freelancer/income');
+
+    const totalEarned = (await screen.findByText('Total earned')).closest('.stat');
+    expect(totalEarned.querySelector('.stat__value')).toHaveTextContent(/^R\s[\d\s.]+≈ \$[\d,.]+$/);
+    expect(container.querySelector('.income-table td[data-label="Earnings"]')).toHaveTextContent(/^R\s[\d\s.]+≈ \$[\d,.]+$/);
   });
 });

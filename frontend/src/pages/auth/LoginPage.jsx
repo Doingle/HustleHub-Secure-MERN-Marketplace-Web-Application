@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CircleAlert, Lock, Timer } from 'lucide-react';
-import { homeFor, useAuth } from '../../context/AuthContext';
+import { landingFor, useAuth } from '../../context/AuthContext';
 import { AuthLayout } from '../../components/layout/AuthLayout';
 import { ClientShowcase } from '../../components/auth/AuthShowcase';
 import { Field, PasswordInput } from '../../components/ui/Field';
-import { safeRedirectPath, validateEmail } from '../../utils/validation';
+import { validateEmail } from '../../utils/validation';
 
 function useCountdown(until) {
   const [now, setNow] = useState(() => Date.now());
@@ -50,8 +50,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const user = await login(email.trim(), password);
-      const target = safeRedirectPath(params.get('next'));
-      navigate(target || homeFor(user), { replace: true });
+      navigate(landingFor(user, params.get('next')), { replace: true });
     } catch (err) {
       setPassword('');
       if (err.status === 429) {
@@ -78,8 +77,7 @@ export default function LoginPage() {
             <div>
               <span className="alert__title">Too many attempts</span>
               <span className="alert__body">
-                For your security, logging in is paused. Try again in <strong className="tabular">{mmss(remaining)}</strong>, or
-                reset your password.
+                For your security, logging in is paused. Try again in <strong className="tabular">{mmss(remaining)}</strong>.
               </span>
             </div>
           </div>
@@ -106,16 +104,7 @@ export default function LoginPage() {
           )}
         </Field>
 
-        <Field
-          id="login-password"
-          label="Password"
-          error={errors.password}
-          action={
-            <Link to="/forgot-password" className="link auth__forgot">
-              Forgot password?
-            </Link>
-          }
-        >
+        <Field id="login-password" label="Password" error={errors.password}>
           {(a11y) => <PasswordInput {...a11y} value={password} maxLength={72} onChange={(e) => setPassword(e.target.value)} />}
         </Field>
 
@@ -123,12 +112,6 @@ export default function LoginPage() {
           {submitting ? <span className="spinner" aria-hidden="true" /> : null}
           {locked ? 'Log in (paused)' : submitting ? 'Logging in…' : 'Log in'}
         </button>
-
-        {locked ? (
-          <Link to="/forgot-password" className="link auth__reset">
-            Reset password
-          </Link>
-        ) : null}
       </form>
 
       <p className="auth__secure">

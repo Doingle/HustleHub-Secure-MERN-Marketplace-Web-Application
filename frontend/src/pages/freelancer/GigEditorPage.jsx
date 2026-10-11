@@ -3,14 +3,17 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, CircleAlert, ImagePlus, Plus, Trash2, X } from 'lucide-react';
 import { gigsApi } from '../../api';
 import { useAuth } from '../../context/AuthContext';
+import { useCurrency } from '../../context/CurrencyContext';
 import { useToast } from '../../context/ToastContext';
 import { CATEGORIES, getCategory } from '../../constants/categories';
-import { formatFromPrice, formatTime } from '../../utils/format';
+import { formatMoney, formatTime } from '../../utils/format';
+import { loadImageRatio } from '../../utils/images';
+import { feeForRand } from '../../utils/platformFee';
 import {
   LIMITS,
   fieldErrorsFromApi,
   stripHtml,
-  validateCoverFile,
+  validateCoverUrl,
   validateDelivery,
   validatePrice,
   validateRevisions,
@@ -79,6 +82,7 @@ function validateForm(form, { forPublish }) {
 }
 
 function FeedPreview({ form, owner }) {
+  const { formatFrom } = useCurrency();
   const category = form.category ? getCategory(form.category) : null;
   const price = Number(form.packages[0]?.price);
   const validPrice = !validatePrice(form.packages[0]?.price) ? price : null;
@@ -95,7 +99,7 @@ function FeedPreview({ form, owner }) {
           style={{ aspectRatio: cover ? form.coverRatio : 0.8 }}
           width={500}
         >
-          <span className="price-tag">{formatFromPrice(validPrice)}</span>
+          <span className="price-tag">{formatFrom(validPrice)}</span>
         </CoverImage>
         <p className="overline gig-card__cat">{category?.label || 'Category'}</p>
         <p className="card-title gig-card__title">{form.title.trim() || 'Your gig title'}</p>
@@ -105,6 +109,32 @@ function FeedPreview({ form, owner }) {
         </p>
       </div>
       <p className="caption preview__note">Clients see this card once the gig is published. Only you can edit or delete it.</p>
+    </div>
+  );
+}
+
+/** What the freelancer takes home from one booking of this package, once the HustleHub+ fee is taken. */
+function PayoutPreview({ pkg }) {
+  if (validatePrice(pkg.price)) return null;
+  const price = Number(pkg.price);
+  const { percent, fee, earnings } = feeForRand(price);
+  const name = pkg.id[0].toUpperCase() + pkg.id.slice(1);
+  return (
+    <div className="payout">
+      <div>
+        <p className="payout__label">You receive per {name} booking</p>
+        <p className="payout__amount">{formatMoney(earnings, { cents: true })}</p>
+      </div>
+      <dl className="payout__split">
+        <div>
+          <dt>Client pays</dt>
+          <dd>{formatMoney(price, { cents: true })}</dd>
+        </div>
+        <div>
+          <dt>HustleHub+ fee ({percent}%)</dt>
+          <dd>− {formatMoney(fee, { cents: true })}</dd>
+        </div>
+      </dl>
     </div>
   );
 }
@@ -125,7 +155,7 @@ function PackageFields({ pkg, errors, show, onChange, onBlur, title, onRemove })
         </div>
       ) : null}
       <div className="package-fields__row">
-        <Field id={`pkg-${pkg.id}-price`} label="Price" error={err('price')} className="package-fields__price">
+        <Field id={`pkg-${pkg.id}-price`} label="Price" hint="R 50 to R 100 000" error={err('price')} className="package-fields__price">
           {(a11y) => (
             <div className="affix">
               <span className="affix__text affix__text--prefix" aria-hidden="true">
@@ -176,6 +206,7 @@ function PackageFields({ pkg, errors, show, onChange, onBlur, title, onRemove })
           )}
         </Field>
       </div>
+      <PayoutPreview pkg={pkg} />
     </div>
   );
 }
@@ -193,10 +224,11 @@ function GigForm({ gig, owner }) {
   const [serverErrors, setServerErrors] = useState({});
   const [saving, setSaving] = useState(null); // 'draft' | 'publish'
   const [dirty, setDirty] = useState(false);
-  const [upload, setUpload] = useState({ busy: false, error: null, dragging: false });
+  const [coverLink, setCoverLink] = useState(() => gig?.images?.[0]?.src || '');
+  const [coverCheck, setCoverCheck] = useState({ busy: false, error: null });
+  const coverCheckId = useRef(0);
   const [tagDraft, setTagDraft] = useState(null);
   const [tagError, setTagError] = useState(null);
-  const fileRef = useRef(null);
 
   const publishErrors = useMemo(() => validateForm(form, { forPublish: true }), [form]);
   const errors = { ...publishErrors, ...serverErrors };
@@ -232,22 +264,56 @@ function GigForm({ gig, owner }) {
     update({ packages: form.packages.map((p) => (p.id === id ? { ...p, ...changes } : p)) });
   }
 
-  async function handleFile(file) {
-    if (!file) return;
-    const err = validateCoverFile(file);
+  /**
+   * Checks the typed cover link really loads as an image, and reads its shape for the feed card.
+   * → the form changes to make ({} when the link hasn't changed), or null when it can't be used.
+   */
+  async function resolveCover() {
+    const link = coverLink.trim();
+    const id = ++coverCheckId.current;
+    if (link === (form.images[0]?.src || '')) {
+      setCoverCheck({ busy: false, error: null });
+      return {};
+    }
+    if (!link) {
+      setCoverCheck({ busy: false, error: null });
+      return { images: form.images.slice(1) };
+    }
+    const err = validateCoverUrl(link);
     if (err) {
-      setUpload({ busy: false, error: err, dragging: false });
-      return;
+      setCoverCheck({ busy: false, error: err });
+      return null;
     }
-    setUpload({ busy: true, error: null, dragging: false });
+    setCoverCheck({ busy: true, error: null });
     try {
-      const { url, ratio } = await gigsApi.uploadCover(file);
-      const alt = form.title.trim() || 'Gig cover';
-      update({ images: [{ src: url, alt }, ...form.images.slice(1)], coverRatio: Math.min(1.33, Math.max(0.75, ratio || 0.8)) });
-      setUpload({ busy: false, error: null, dragging: false });
-    } catch (e) {
-      setUpload({ busy: false, error: e.details?.[0]?.message || e.message, dragging: false });
+      const ratio = await loadImageRatio(link);
+      if (id !== coverCheckId.current) return null; // a newer check replaced this one
+      setCoverCheck({ busy: false, error: null });
+      return {
+        images: [{ src: link, alt: form.title.trim() || 'Gig cover' }, ...form.images.slice(1)],
+        coverRatio: Math.min(1.33, Math.max(0.75, ratio)),
+      };
+    } catch {
+      if (id === coverCheckId.current) {
+        setCoverCheck({
+          busy: false,
+          error: 'We couldn’t load an image from that link. Check that it opens in your browser and goes straight to the picture.',
+        });
+      }
+      return null;
     }
+  }
+
+  async function applyCover() {
+    const changes = await resolveCover();
+    if (changes && Object.keys(changes).length) update(changes);
+  }
+
+  function removeCover() {
+    coverCheckId.current += 1; // ignore a check that's still running
+    setCoverLink('');
+    setCoverCheck({ busy: false, error: null });
+    update({ images: form.images.slice(1) });
   }
 
   function addTag() {
@@ -290,13 +356,24 @@ function GigForm({ gig, owner }) {
       return;
     }
 
+    setSaving(forPublish ? 'publish' : 'draft');
+    // A link typed just before pressing save is checked first, so it's never silently left out.
+    const coverChanges = await resolveCover();
+    if (!coverChanges) {
+      setSaving(null);
+      document.getElementById('gig-cover')?.focus();
+      return;
+    }
+    if (Object.keys(coverChanges).length) update(coverChanges);
+    const { images, coverRatio } = { ...form, ...coverChanges };
+
     const payload = {
       title: form.title.trim(),
       category: form.category,
       description: stripHtml(form.description).trim(),
       tags: form.tags,
-      images: form.images.map((im, i) => ({ src: im.src, alt: i === 0 ? form.title.trim() || im.alt : im.alt })),
-      coverRatio: form.coverRatio,
+      images: images.map((im, i) => ({ src: im.src, alt: i === 0 ? form.title.trim() || im.alt : im.alt })),
+      coverRatio,
       status: nextStatus,
       packages: form.packages.map((p) => ({
         id: p.id,
@@ -307,7 +384,6 @@ function GigForm({ gig, owner }) {
       })),
     };
 
-    setSaving(forPublish ? 'publish' : 'draft');
     setServerErrors({});
     try {
       const { gig: saved } = gigId ? await gigsApi.update(gigId, payload) : await gigsApi.create(payload);
@@ -341,6 +417,7 @@ function GigForm({ gig, owner }) {
   const missingExtras = EXTRA_PACKAGES.filter((id) => !extraIds.includes(id));
   const basic = form.packages.find((p) => p.id === 'basic');
   const cover = form.images[0];
+  const coverError = coverCheck.error || serverErrors['images.0.src'] || null;
   const descriptionLength = form.description.length;
 
   return (
@@ -382,60 +459,63 @@ function GigForm({ gig, owner }) {
 
       <div className="editor__body">
         <form className="editor__form" onSubmit={(e) => e.preventDefault()} noValidate>
-          <div
-            className={`dropzone ${upload.dragging ? 'is-dragging' : ''} ${upload.error ? 'has-error' : ''}`}
-            onDragOver={(e) => {
-              e.preventDefault();
-              if (!upload.dragging) setUpload((u) => ({ ...u, dragging: true }));
-            }}
-            onDragLeave={() => setUpload((u) => ({ ...u, dragging: false }))}
-            onDrop={(e) => {
-              e.preventDefault();
-              handleFile(e.dataTransfer.files?.[0]);
-            }}
-          >
-            <div className="dropzone__thumb">
+          <div className="cover-field">
+            <div className="cover-field__thumb">
               {cover ? (
-                <CoverImage src={cover.src} alt="" category={form.category} className="dropzone__img" width={300} />
+                <CoverImage src={cover.src} alt="" category={form.category} className="cover-field__img" width={300} />
               ) : (
                 <ImagePlus size={24} aria-hidden="true" />
               )}
-              {upload.busy ? <span className="dropzone__busy"><span className="spinner" /></span> : null}
+              {coverCheck.busy ? (
+                <span className="cover-field__busy">
+                  <span className="spinner" aria-hidden="true" />
+                </span>
+              ) : null}
             </div>
-            <div className="dropzone__text">
-              <p className="field-label">Cover image</p>
-              <p className="dropzone__hint">
-                Drag a file here or{' '}
-                <button type="button" className="link" onClick={() => fileRef.current?.click()}>
-                  browse
-                </button>
-                . JPG or PNG, up to 2 MB. Portrait (4:5) images fill the feed card best.
-              </p>
+            <div className="cover-field__body">
+              <Field
+                id="gig-cover"
+                label="Cover image link"
+                hint={
+                  coverCheck.busy
+                    ? 'Checking the image…'
+                    : 'Paste an https:// link to a JPG or PNG. Portrait (4:5) images fill the feed card best.'
+                }
+                error={coverError}
+              >
+                {(a11y) => (
+                  <input
+                    {...a11y}
+                    type="url"
+                    inputMode="url"
+                    className="input"
+                    placeholder="https://example.com/cover.jpg"
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={coverLink}
+                    onChange={(e) => {
+                      setCoverLink(e.target.value);
+                      setDirty(true);
+                      setCoverCheck((c) => (c.error ? { ...c, error: null } : c));
+                      if (serverErrors['images.0.src']) setServerErrors(({ 'images.0.src': _, ...rest }) => rest);
+                    }}
+                    onBlur={applyCover}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        applyCover();
+                      }
+                    }}
+                  />
+                )}
+              </Field>
               {cover ? (
-                <button type="button" className="text-btn text-btn--danger dropzone__remove" onClick={() => update({ images: form.images.slice(1) })}>
+                <button type="button" className="text-btn text-btn--danger cover-field__remove" onClick={removeCover}>
                   <Trash2 size={15} aria-hidden="true" />
                   Remove cover
                 </button>
               ) : null}
-              {upload.error ? (
-                <p className="field__error" role="alert">
-                  <CircleAlert size={14} aria-hidden="true" />
-                  {upload.error}
-                </p>
-              ) : null}
             </div>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/jpeg,image/png"
-              className="sr-only"
-              tabIndex={-1}
-              aria-label="Upload a cover image"
-              onChange={(e) => {
-                handleFile(e.target.files?.[0]);
-                e.target.value = '';
-              }}
-            />
           </div>
 
           <Field id="gig-title" label="Gig title" error={visibleError('title')} count={form.title.length} max={LIMITS.gigTitleMax}>
@@ -493,56 +573,51 @@ function GigForm({ gig, owner }) {
             <h2 id="starting-package" className="editor__h">
               Starting package
             </h2>
-            <p className="caption editor__sub">
-              This is the “From” price clients see on your feed card.
-              {isLive ? '' : ' You can add Standard and Premium after publishing.'}
-            </p>
+            <p className="caption editor__sub">This is the “From” price clients see on your feed card.</p>
             <PackageFields pkg={basic} errors={errors} show={show} onBlur={touch} onChange={(c) => updatePackage('basic', c)} />
           </section>
 
-          {isLive ? (
-            <section className="editor__section" aria-labelledby="more-packages">
-              <h2 id="more-packages" className="editor__h">
-                More packages
-              </h2>
-              <p className="caption editor__sub">Offer a bigger version of the same gig. Clients compare packages side by side.</p>
-              {form.packages
-                .filter((p) => p.id !== 'basic')
-                .map((p) => (
-                  <PackageFields
-                    key={p.id}
-                    pkg={p}
-                    title={p.id === 'standard' ? 'Standard' : 'Premium'}
-                    errors={errors}
-                    show={show}
-                    onBlur={touch}
-                    onChange={(c) => updatePackage(p.id, c)}
-                    onRemove={() => update({ packages: form.packages.filter((x) => x.id !== p.id) })}
-                  />
+          <section className="editor__section" aria-labelledby="more-packages">
+            <h2 id="more-packages" className="editor__h">
+              More packages
+            </h2>
+            <p className="caption editor__sub">Offer bigger versions of the same gig. Clients compare packages side by side.</p>
+            {form.packages
+              .filter((p) => p.id !== 'basic')
+              .map((p) => (
+                <PackageFields
+                  key={p.id}
+                  pkg={p}
+                  title={p.id === 'standard' ? 'Standard' : 'Premium'}
+                  errors={errors}
+                  show={show}
+                  onBlur={touch}
+                  onChange={(c) => updatePackage(p.id, c)}
+                  onRemove={() => update({ packages: form.packages.filter((x) => x.id !== p.id) })}
+                />
+              ))}
+            {missingExtras.length ? (
+              <div className="btn-row">
+                {missingExtras.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className="btn btn--tertiary btn--sm"
+                    onClick={() =>
+                      update({
+                        packages: [...form.packages, blankPackage(id)].sort(
+                          (a, b) => ['basic', 'standard', 'premium'].indexOf(a.id) - ['basic', 'standard', 'premium'].indexOf(b.id),
+                        ),
+                      })
+                    }
+                  >
+                    <Plus size={16} aria-hidden="true" />
+                    Add {id === 'standard' ? 'Standard' : 'Premium'} package
+                  </button>
                 ))}
-              {missingExtras.length ? (
-                <div className="btn-row">
-                  {missingExtras.map((id) => (
-                    <button
-                      key={id}
-                      type="button"
-                      className="btn btn--tertiary btn--sm"
-                      onClick={() =>
-                        update({
-                          packages: [...form.packages, blankPackage(id)].sort(
-                            (a, b) => ['basic', 'standard', 'premium'].indexOf(a.id) - ['basic', 'standard', 'premium'].indexOf(b.id),
-                          ),
-                        })
-                      }
-                    >
-                      <Plus size={16} aria-hidden="true" />
-                      Add {id === 'standard' ? 'Standard' : 'Premium'} package
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </section>
-          ) : null}
+              </div>
+            ) : null}
+          </section>
 
           <div className="field">
             <p className="field-label" id="tags-label">

@@ -5,14 +5,12 @@ import { GuestOnly, HomeRedirect, RequireAuth, RequireRole } from './components/
 import { SessionExpiredModal } from './components/layout/SessionExpiredModal';
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
-import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
 import LegalPage from './pages/LegalPage';
 import ExplorePage from './pages/client/ExplorePage';
 import MyBookingsPage from './pages/client/MyBookingsPage';
 import MyGigsPage from './pages/freelancer/MyGigsPage';
 import GigEditorPage from './pages/freelancer/GigEditorPage';
 import IncomePage from './pages/freelancer/IncomePage';
-import FreelancerProfilePage from './pages/FreelancerProfilePage';
 import AdminUsersPage from './pages/admin/AdminUsersPage';
 import AdminGigsPage from './pages/admin/AdminGigsPage';
 import AdminTransactionsPage from './pages/admin/AdminTransactionsPage';
@@ -27,7 +25,6 @@ export default function App() {
         <Route element={<GuestOnly />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
-          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         </Route>
         <Route path="/terms" element={<LegalPage kind="terms" />} />
         <Route path="/privacy" element={<LegalPage kind="privacy" />} />
@@ -53,7 +50,6 @@ export default function App() {
               <Route path="/admin/transactions" element={<AdminTransactionsPage />} />
             </Route>
 
-            <Route path="/freelancers/:id" element={<FreelancerProfilePage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
 

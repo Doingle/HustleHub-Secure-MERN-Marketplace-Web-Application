@@ -142,11 +142,7 @@ export function GigPanel({ gigId, onClose, linkFor, onSelectGig, variant = 'inli
               <Avatar name={gig.owner.displayName} tone={gig.owner.tone} size={36} />
               <p>
                 <strong>{gig.owner.displayName}</strong>
-                {gig.owner.city ? <span className="gig-panel__city"> · {gig.owner.city}</span> : null}
               </p>
-              <Link to={`/freelancers/${gig.owner.id}`} className="link gig-panel__profile">
-                View profile
-              </Link>
             </div>
 
             <hr className="divider" />

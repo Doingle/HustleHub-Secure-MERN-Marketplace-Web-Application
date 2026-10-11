@@ -88,7 +88,7 @@ async function startServer(limits) {
     await stopServer();
     server = spawn(process.execPath, [path.join(ROOT, 'src', 'server.js')], {
         cwd: ROOT,
-        env: { ...process.env, ...limits, PORT, MONGODB_URI, JWT_SECRET: TEST_JWT_SECRET, USE_HTTPS: String(USE_HTTPS), NODE_ENV: 'test' },
+        env: { ...process.env, ...limits, PORT, MONGODB_URI, JWT_SECRET: TEST_JWT_SECRET, USE_HTTPS: String(USE_HTTPS), NODE_ENV: 'test', SERVE_FRONTEND: 'false' },
         stdio: ['ignore', 'pipe', 'pipe'],
     });
     let log = '';

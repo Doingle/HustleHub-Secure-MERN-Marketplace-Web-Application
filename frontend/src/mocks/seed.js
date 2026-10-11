@@ -61,10 +61,11 @@ export const seedUsers = [
 // ---------------------------------------------------------------------------
 // Gigs
 // ---------------------------------------------------------------------------
+// Prices are written here in rand for readability but stored in whole cents, like the real backend.
 const pkg = (id, price, deliveryDays, revisions, features = []) => ({
   id,
   name: id[0].toUpperCase() + id.slice(1),
-  price,
+  price: price * 100,
   deliveryDays,
   revisions, // null = unlimited
   features,

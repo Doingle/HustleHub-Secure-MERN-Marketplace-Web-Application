@@ -11,8 +11,13 @@ export function groupDigits(value) {
   return sign + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, NBSP);
 }
 
+/** "R 2 400", or "R 527.25" when there are cents (prices are whole rand, earnings after the platform cut may not be). */
 export function formatMoney(value) {
-  return `R${NBSP}${groupDigits(value)}`;
+  const cents = Math.round((Number(value) || 0) * 100);
+  const sign = cents < 0 ? '-' : '';
+  const abs = Math.abs(cents);
+  const fraction = abs % 100 ? `.${String(abs % 100).padStart(2, '0')}` : '';
+  return `R${NBSP}${sign}${groupDigits(Math.floor(abs / 100))}${fraction}`;
 }
 
 export function formatFromPrice(value) {

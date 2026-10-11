@@ -9,7 +9,7 @@ import {
   validateDelivery,
   validateEmail,
   validatePhone,
-  validatePrice,
+  validateIntRange,
   validateRevisions,
   validateSafeText,
 } from '../utils/validation';
@@ -287,7 +287,12 @@ function cleanGigInput(body, { requireComplete }) {
       const deliveryDays = parseIntStrict(p.deliveryDays);
       const revisions = p.revisions === null ? null : parseIntStrict(p.revisions);
       if (requireComplete || p.price !== null) {
-        const e = validatePrice(p.price);
+        // Prices arrive in whole cents, like the real backend expects.
+        const e = validateIntRange(p.price, {
+          min: LIMITS.priceMin * 100,
+          max: LIMITS.priceMax * 100,
+          message: 'Enter a price from R 50 to R 100 000',
+        });
         if (e) errors.push(issue(`packages.${p.id}.price`, e));
       }
       if (requireComplete || p.deliveryDays !== null) {
@@ -685,7 +690,7 @@ on('GET', '/notifications', ({ db, me }) => {
           actor: publicUser(client),
           label: 'New booking',
           text: `${displayName(client.fullName)} booked your ${b.packageName} package`,
-          meta: `${formatMoney(b.price)} · starts ${formatDate(b.startDate)}`,
+          meta: `${formatMoney(b.price / 100)} · starts ${formatDate(b.startDate)}`,
           href: '/freelancer/income',
         };
       });

@@ -10,6 +10,12 @@ describe('format', () => {
     expect(formatMoney(100000)).toBe(`R${NBSP}100${NBSP}000`);
   });
 
+  it('keeps cents when an amount is not whole rand (earnings after the platform cut)', () => {
+    expect(formatMoney(527.25)).toBe(`R${NBSP}527.25`);
+    expect(formatMoney(1234.5)).toBe(`R${NBSP}1${NBSP}234.50`);
+    expect(formatMoney(0)).toBe(`R${NBSP}0`);
+  });
+
   it('formats date-only strings without shifting the day', () => {
     expect(formatDate('2026-10-14')).toBe('14 Oct 2026');
   });

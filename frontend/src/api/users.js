@@ -1,9 +1,10 @@
 import { request } from './client';
+import { convertField, gigFromApi } from './money';
 
 export const usersApi = {
   /** Public freelancer profile → { user, gigs } (live gigs only) */
   getProfile(id) {
-    return request(`/users/${encodeURIComponent(id)}`);
+    return request(`/users/${encodeURIComponent(id)}`).then((data) => convertField(data, 'gigs', gigFromApi));
   },
 
   /** → { user } */

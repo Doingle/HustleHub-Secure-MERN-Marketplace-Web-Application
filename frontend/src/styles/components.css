@@ -593,7 +593,8 @@ input[type='date'].input {
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   background: var(--white);
-  overflow: hidden;
+  /* Scroll rather than clip when a table is a little wider than the window (still rounds the corners) */
+  overflow-x: auto;
 }
 
 .table {

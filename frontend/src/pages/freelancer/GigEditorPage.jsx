@@ -3,9 +3,10 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, CircleAlert, ImagePlus, Plus, Trash2, X } from 'lucide-react';
 import { gigsApi } from '../../api';
 import { useAuth } from '../../context/AuthContext';
+import { useCurrency } from '../../context/CurrencyContext';
 import { useToast } from '../../context/ToastContext';
 import { CATEGORIES, getCategory } from '../../constants/categories';
-import { formatFromPrice, formatTime } from '../../utils/format';
+import { formatTime } from '../../utils/format';
 import { loadImageRatio } from '../../utils/images';
 import {
   LIMITS,
@@ -80,6 +81,7 @@ function validateForm(form, { forPublish }) {
 }
 
 function FeedPreview({ form, owner }) {
+  const { formatFrom } = useCurrency();
   const category = form.category ? getCategory(form.category) : null;
   const price = Number(form.packages[0]?.price);
   const validPrice = !validatePrice(form.packages[0]?.price) ? price : null;
@@ -96,7 +98,7 @@ function FeedPreview({ form, owner }) {
           style={{ aspectRatio: cover ? form.coverRatio : 0.8 }}
           width={500}
         >
-          <span className="price-tag">{formatFromPrice(validPrice)}</span>
+          <span className="price-tag">{formatFrom(validPrice)}</span>
         </CoverImage>
         <p className="overline gig-card__cat">{category?.label || 'Category'}</p>
         <p className="card-title gig-card__title">{form.title.trim() || 'Your gig title'}</p>

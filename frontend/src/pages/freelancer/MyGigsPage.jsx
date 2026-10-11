@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { gigsApi } from '../../api';
 import { useAuth } from '../../context/AuthContext';
+import { useCurrency } from '../../context/CurrencyContext';
 import { useToast } from '../../context/ToastContext';
 import { useApi } from '../../hooks/useApi';
 import { formatFromPrice, pluralise } from '../../utils/format';
@@ -32,6 +33,7 @@ function ProfileHeader({ user }) {
 }
 
 function FreelancerGigCard({ gig, onDelete }) {
+  const { formatFrom } = useCurrency();
   const removed = gig.status === 'removed';
   return (
     <article className="fgig">
@@ -48,7 +50,7 @@ function FreelancerGigCard({ gig, onDelete }) {
       </CoverImage>
       <h3 className="fgig__title clamp-2">{gig.title}</h3>
       <div className="fgig__meta">
-        <span className="fgig__price">{formatFromPrice(gig.fromPrice)}</span>
+        <span className="fgig__price">{formatFrom(gig.fromPrice)}</span>
         <span className="caption">
           {removed
             ? 'Removed by an admin'

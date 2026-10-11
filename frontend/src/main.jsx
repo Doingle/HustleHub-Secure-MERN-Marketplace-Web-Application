@@ -15,10 +15,12 @@ import './styles/gigs.css';
 import './styles/pages.css';
 import App from './App';
 import { AuthProvider } from './context/AuthContext';
+import { CurrencyProvider } from './context/CurrencyContext';
 import { ToastProvider } from './context/ToastContext';
 import { config } from './config';
 
-if (config.useMocks && import.meta.env.DEV) {
+if (config.useMocks && import.meta.env.DEV) 
+{
   import('./mocks/seed').then(({ DEMO_ACCOUNTS }) => {
     console.info(
       '%cHustleHub+ is running on the mock API (VITE_USE_MOCKS=true).',
@@ -34,7 +36,9 @@ createRoot(document.getElementById('root')).render(
     <BrowserRouter>
       <ToastProvider>
         <AuthProvider>
-          <App />
+          <CurrencyProvider>
+            <App />
+          </CurrencyProvider>
         </AuthProvider>
       </ToastProvider>
     </BrowserRouter>

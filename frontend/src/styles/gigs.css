@@ -512,6 +512,22 @@
   font-variant-numeric: tabular-nums;
 }
 
+.booking-total__value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  text-align: right;
+}
+
+/* Converted price shown beside a rand amount ("≈ $132.00") */
+.price-approx {
+  margin-left: 8px;
+  font: 600 14px/1.2 var(--font-body);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
 @media (max-width: 480px) {
   .booking-form__row {
     grid-template-columns: 1fr;

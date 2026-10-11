@@ -1,35 +1,54 @@
 import { useCallback, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronDown, LogOut, RotateCcw, UserRound } from 'lucide-react';
+import { ChevronDown, Globe, LogOut, RotateCcw, UserRound } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useCurrency } from '../../context/CurrencyContext';
 import { useToast } from '../../context/ToastContext';
 import { useDismiss } from '../../hooks/useDismiss';
 import { config } from '../../config';
 import { Avatar } from '../ui/Avatar';
+import { CurrencyModal } from './CurrencyModal';
 
 const ROLE_LABEL = { client: 'Client', freelancer: 'Freelancer', admin: 'Admin' };
 
 export function UserMenu() {
   const { user, logout } = useAuth();
+  const { currency, status: ratesStatus, reloadRates } = useCurrency();
   const toast = useToast();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [currencyOpen, setCurrencyOpen] = useState(false);
   const ref = useRef(null);
+  const pillRef = useRef(null);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(ref, open, close);
 
-  async function resetDemo() {
+  async function resetDemo() 
+  {
     const { resetDb } = await import('../../mocks/db');
+
     await resetDb();
     close();
+    
     toast.show('Demo data reset. Log in again to start fresh.', { tone: 'success' });
     logout();
     navigate('/login');
   }
 
+  function openCurrency() 
+  {
+    close();
+    // Rates failed earlier (provider down, offline): try again now the user is looking.
+    if (ratesStatus === 'unavailable') 
+      reloadRates();
+
+    setCurrencyOpen(true);
+  }
+
   return (
     <div className="menu-anchor" ref={ref}>
       <button
+        ref={pillRef}
         type="button"
         className="user-pill"
         aria-haspopup="menu"
@@ -58,6 +77,11 @@ export function UserMenu() {
               View public profile
             </Link>
           ) : null}
+          <button type="button" role="menuitem" className="menu-item" onClick={openCurrency}>
+            <Globe size={18} aria-hidden="true" />
+            Currency
+            <span className="menu-item__meta">{currency}</span>
+          </button>
           {config.useMocks ? (
             <button type="button" role="menuitem" className="menu-item" onClick={resetDemo}>
               <RotateCcw size={18} aria-hidden="true" />
@@ -78,6 +102,15 @@ export function UserMenu() {
             Log out
           </button>
         </div>
+      ) : null}
+
+      {currencyOpen ? (
+        <CurrencyModal
+          onClose={() => {
+            setCurrencyOpen(false);
+            pillRef.current?.focus();
+          }}
+        />
       ) : null}
     </div>
   );

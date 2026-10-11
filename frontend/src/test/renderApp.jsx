@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import App from '../App';
 import { authApi, tokenStore } from '../api';
 import { AuthProvider } from '../context/AuthContext';
+import { CurrencyProvider } from '../context/CurrencyContext';
 import { ToastProvider } from '../context/ToastContext';
 import { DEMO_PASSWORD } from '../mocks/seed';
 
@@ -15,13 +16,16 @@ export const DEMO = {
 };
 
 /** Renders the whole app (real routes, providers and mock API) at `route`. */
-export function renderApp(route = '/') {
+export function renderApp(route = '/') 
+{
   const user = userEvent.setup();
   const utils = render(
     <MemoryRouter initialEntries={[route]}>
       <ToastProvider>
         <AuthProvider>
-          <App />
+          <CurrencyProvider>
+            <App />
+          </CurrencyProvider>
         </AuthProvider>
       </ToastProvider>
     </MemoryRouter>,
@@ -30,7 +34,8 @@ export function renderApp(route = '/') {
 }
 
 /** Logs in through the mock API before rendering, like a returning user. */
-export async function loginAs(role) {
+export async function loginAs(role) 
+{
   const { token, user } = await authApi.login(DEMO[role], DEMO.password);
   tokenStore.set(token, user);
   return user;

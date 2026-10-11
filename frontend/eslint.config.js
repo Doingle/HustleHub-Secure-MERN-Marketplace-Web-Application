@@ -24,7 +24,7 @@ export default [
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]', argsIgnorePattern: '^_' }],
       'react-refresh/only-export-components': [
         'warn',
-        { allowConstantExport: true, allowExportNames: ['useAuth', 'homeFor', 'ROLE_HOME', 'useToast', 'estimateGigCardHeight'] },
+        { allowConstantExport: true, allowExportNames: ['useAuth', 'homeFor', 'ROLE_HOME', 'useToast', 'useCurrency', 'estimateGigCardHeight'] },
       ],
     },
   },

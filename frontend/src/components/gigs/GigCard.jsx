@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom';
 import { getCategory } from '../../constants/categories';
-import { formatFromPrice } from '../../utils/format';
+import { useCurrency } from '../../context/CurrencyContext';
 import { Avatar } from '../ui/Avatar';
 import { CoverImage } from '../ui/CoverImage';
 
 /** Explore feed card. `compact` is the slimmer version shown while the side panel is open. */
 export function GigCard({ gig, to, selected = false, compact = false, onClick }) {
   const category = getCategory(gig.category);
+  const { formatFrom } = useCurrency();
   return (
     <Link
       to={to}
@@ -24,7 +25,7 @@ export function GigCard({ gig, to, selected = false, compact = false, onClick })
         widths={[400, 700]}
         sizes="(max-width: 720px) 50vw, 300px"
       >
-        <span className="price-tag">{formatFromPrice(gig.fromPrice)}</span>
+        <span className="price-tag">{formatFrom(gig.fromPrice)}</span>
         {selected ? <span className="open-tag">Open</span> : null}
       </CoverImage>
       {!compact ? <p className="overline gig-card__cat">{category.label}</p> : null}

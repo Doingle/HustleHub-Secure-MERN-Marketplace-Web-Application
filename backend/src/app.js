@@ -49,6 +49,11 @@ app.get("/api/health", (req, res) => {
 });
 
 //-----------------------------------------------------------
+//the built React app (only when frontend/dist exists), after every API route and before the 404 handler
+const { serveFrontend } = require('./middleware/frontendMiddleware');
+serveFrontend(app);
+
+//-----------------------------------------------------------
 //error handling middleware
 const { notFoundHandler, errorHandler } = require('./middleware/errorMiddleware');
 app.use(notFoundHandler);

@@ -55,9 +55,7 @@ async function getMockTransport() {
 async function fetchTransport({ method, path, body, token, signal }) {
   const headers = { Accept: 'application/json' };
   let payload;
-  if (body instanceof FormData) {
-    payload = body; // the browser sets the multipart boundary
-  } else if (body !== undefined) {
+  if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
     payload = JSON.stringify(body);
   }

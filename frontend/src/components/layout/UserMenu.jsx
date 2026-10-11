@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ChevronDown, Globe, LogOut, RotateCcw, ShieldCheck, UserRound } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { ChevronDown, Globe, LogOut, RotateCcw, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCurrency } from '../../context/CurrencyContext';
 import { useToast } from '../../context/ToastContext';
@@ -73,12 +73,6 @@ export function UserMenu() {
             </div>
           </div>
           <div className="menu-sep" />
-          {user.role === 'freelancer' ? (
-            <Link role="menuitem" to={`/freelancers/${user.id}`} className="menu-item" onClick={close}>
-              <UserRound size={18} aria-hidden="true" />
-              View public profile
-            </Link>
-          ) : null}
           <button type="button" role="menuitem" className="menu-item" onClick={openCurrency}>
             <Globe size={18} aria-hidden="true" />
             Currency

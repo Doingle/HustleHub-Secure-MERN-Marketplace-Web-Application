@@ -260,16 +260,6 @@
   font-weight: 700;
 }
 
-.gig-panel__city {
-  color: var(--text);
-}
-
-.gig-panel__profile {
-  margin-left: auto;
-  white-space: nowrap;
-  font-size: 15px;
-}
-
 .gig-panel__section {
   padding: 20px 0;
 }
@@ -598,6 +588,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.receipt__row--total .amount-approx {
+  margin-top: 6px;
+}
+
 .report-reasons {
   display: flex;
   flex-direction: column;
@@ -773,26 +767,17 @@
   align-self: start;
 }
 
-.dropzone {
+.cover-field {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 18px;
   padding: 16px;
-  border: 1.5px dashed var(--field-border);
+  border: 1px solid var(--line);
   border-radius: var(--radius-card);
   background: var(--surface);
 }
 
-.dropzone.is-dragging {
-  border-color: var(--focus);
-  background: #eef2ff;
-}
-
-.dropzone.has-error {
-  border-color: var(--danger);
-}
-
-.dropzone__thumb {
+.cover-field__thumb {
   position: relative;
   display: grid;
   place-items: center;
@@ -805,12 +790,12 @@
   color: var(--text);
 }
 
-.dropzone__img {
+.cover-field__img {
   position: absolute;
   inset: 0;
 }
 
-.dropzone__busy {
+.cover-field__busy {
   position: absolute;
   inset: 0;
   display: grid;
@@ -819,23 +804,16 @@
   color: var(--ink);
 }
 
-.dropzone__text {
+.cover-field__body {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 4px;
-  align-items: flex-start;
+  min-width: 0;
 }
 
-.dropzone__hint {
-  font: 500 14px/1.5 var(--font-body);
-  color: var(--text);
-}
-
-.dropzone__hint .link {
-  font-weight: 700;
-}
-
-.dropzone__remove {
+.cover-field__remove {
+  align-self: flex-start;
   margin-left: -8px;
 }
 
@@ -893,6 +871,55 @@
 
 .package-fields__revisions {
   width: 112px;
+}
+
+/* "You receive per Basic booking" — the take-home amount once the HustleHub+ fee is taken */
+.payout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 32px;
+  margin-top: 16px;
+  padding: 16px 20px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.payout__label {
+  font: 500 14px/1.4 var(--font-body);
+  color: var(--text);
+}
+
+.payout__amount {
+  font: 800 26px/1.15 var(--font-display);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.payout__split {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 4px 24px;
+  margin: 0;
+  font: 500 15px/1.4 var(--font-body);
+}
+
+.payout__split div {
+  display: contents;
+}
+
+.payout__split dt {
+  color: var(--text);
+}
+
+.payout__split dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .tags {
@@ -994,9 +1021,9 @@
     padding: 20px 16px;
   }
 
-  .dropzone {
+  .cover-field {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
   }
 
   .package-fields__price,

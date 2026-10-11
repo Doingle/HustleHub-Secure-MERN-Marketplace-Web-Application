@@ -11,8 +11,16 @@ export function groupDigits(value) {
   return sign + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, NBSP);
 }
 
-export function formatMoney(value) {
-  return `R${NBSP}${groupDigits(value)}`;
+/**
+ * "R 2 400", or "R 527.25" when there are cents (prices are whole rand, earnings after the platform cut may not be).
+ * `cents: true` always shows them ("R 850.00"), for fee breakdowns where the figures should line up.
+ */
+export function formatMoney(value, { cents: alwaysCents = false } = {}) {
+  const cents = Math.round((Number(value) || 0) * 100);
+  const sign = cents < 0 ? '-' : '';
+  const abs = Math.abs(cents);
+  const fraction = alwaysCents || abs % 100 ? `.${String(abs % 100).padStart(2, '0')}` : '';
+  return `R${NBSP}${sign}${groupDigits(Math.floor(abs / 100))}${fraction}`;
 }
 
 export function formatFromPrice(value) {
@@ -48,20 +56,6 @@ export function formatDateTime(value) {
 export function formatMonthYear(value = new Date()) {
   const d = toDate(value);
   return `${MONTHS_LONG[d.getMonth()]} ${d.getFullYear()}`;
-}
-
-export function formatRelative(value, now = new Date()) {
-  const d = toDate(value);
-  const seconds = Math.round((now.getTime() - d.getTime()) / 1000);
-  if (seconds < 60) return 'just now';
-  const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
-  const days = Math.round(hours / 24);
-  if (days === 1) return 'yesterday';
-  if (days < 7) return `${days} days ago`;
-  return formatDate(d);
 }
 
 export function toInputDate(value) {

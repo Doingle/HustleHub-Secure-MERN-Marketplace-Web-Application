@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { authApi, tokenStore } from '../api';
 import { setUnauthorizedHandler } from '../api/client';
+import { safeRedirectPath } from '../utils/validation';
 
 const AuthContext = createContext(null);
 
@@ -14,11 +15,35 @@ export function homeFor(user) {
   return (user && ROLE_HOME[user.role]) || '/login';
 }
 
+// Which role each part of the app belongs to (mirrors the <RequireRole> routes in App.jsx).
+const ROLE_AREAS = {
+  client: ['/explore', '/bookings'],
+  freelancer: ['/freelancer'],
+  admin: ['/admin'],
+};
+
+/**
+ * Where to send someone after logging in. `next` (from /login?next=) is only used if it is
+ * a safe in-app path that isn't another role's page — it may have been left behind by a
+ * different user who was on this browser before.
+ */
+export function landingFor(user, next) {
+  const path = safeRedirectPath(next);
+  if (!path) return homeFor(user);
+  const pathname = path.split(/[?#]/)[0];
+  const owner = Object.keys(ROLE_AREAS).find((role) =>
+    ROLE_AREAS[role].some((area) => pathname === area || pathname.startsWith(`${area}/`)),
+  );
+  return owner && owner !== user.role ? homeFor(user) : path;
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => tokenStore.getUser());
   const [sessionExpired, setSessionExpired] = useState(false);
   // The pending 2FA token after a right password. Memory only, never sessionStorage.
   const [pendingTwoFactor, setPendingTwoFactor] = useState(null);
+  // True after a deliberate log out, so the guards don't remember the page that was open.
+  const [signedOut, setSignedOut] = useState(false);
 
   const expireSession = useCallback(() => {
     // Keep `user` so the current page stays behind the "session ended" dialog,
@@ -53,6 +78,7 @@ export function AuthProvider({ children }) {
     setUser(loggedIn);
     setSessionExpired(false);
     setPendingTwoFactor(null);
+    setSignedOut(false);
     return loggedIn;
   }, []);
 
@@ -80,11 +106,13 @@ export function AuthProvider({ children }) {
     [login],
   );
 
-  const logout = useCallback(() => {
+  // `keepPlace` is for the "session ended" dialog, which sends you back to the same page.
+  const logout = useCallback(({ keepPlace = false } = {}) => {
     tokenStore.clear();
     setPendingTwoFactor(null);
     setUser(null);
     setSessionExpired(false);
+    setSignedOut(!keepPlace);
   }, []);
 
   const updateUser = useCallback((next) => {
@@ -93,8 +121,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, sessionExpired, login, register, logout, updateUser, expireSession, pendingTwoFactor, startSession, cancelTwoFactor }),
-    [user, sessionExpired, login, register, logout, updateUser, expireSession, pendingTwoFactor, startSession, cancelTwoFactor],
+    () => ({ user, sessionExpired, signedOut, login, register, logout, updateUser, expireSession, pendingTwoFactor, startSession, cancelTwoFactor }),
+    [user, sessionExpired, signedOut, login, register, logout, updateUser, expireSession, pendingTwoFactor, startSession, cancelTwoFactor],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

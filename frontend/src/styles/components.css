@@ -113,14 +113,6 @@
   background: var(--fill-hover);
 }
 
-.icon-btn--ghost {
-  background: transparent;
-}
-
-.icon-btn--ghost:hover {
-  background: var(--fill);
-}
-
 .btn-row {
   display: flex;
   flex-wrap: wrap;
@@ -281,6 +273,16 @@
   font: 700 13px/1 var(--font-body);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* Display-currency figure under a rand amount ("≈ $132.00"), see <Amount> */
+.amount-approx {
+  display: block;
+  margin-top: 2px;
+  font: 600 14px/1.3 var(--font-body);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
 }
 
 /* ================= Avatar ================= */
@@ -601,7 +603,8 @@ input[type='date'].input {
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   background: var(--white);
-  overflow: hidden;
+  /* Scroll rather than clip when a table is a little wider than the window (still rounds the corners) */
+  overflow-x: auto;
 }
 
 .table {

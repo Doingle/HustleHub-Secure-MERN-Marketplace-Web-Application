@@ -1,8 +1,7 @@
 import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router-dom';
 import { config } from '../../config';
-import { homeFor, useAuth } from '../../context/AuthContext';
+import { homeFor, landingFor, useAuth } from '../../context/AuthContext';
 import { useIdleTimeout } from '../../hooks/useIdleTimeout';
-import { safeRedirectPath } from '../../utils/validation';
 import { ForbiddenState } from '../ui/States';
 
 const ROLE_NOUN = { client: 'clients', freelancer: 'freelancers', admin: 'admins' };
@@ -12,11 +11,13 @@ const ROLE_NOUN = { client: 'clients', freelancer: 'freelancers', admin: 'admins
  * Also runs the idle timeout, so it covers every logged-in page (including the gig editor).
  */
 export function RequireAuth({ children }) {
-  const { user, expireSession, sessionExpired } = useAuth();
+  const { user, expireSession, sessionExpired, signedOut } = useAuth();
   const location = useLocation();
   useIdleTimeout(config.idleTimeoutMinutes, expireSession, Boolean(user) && !sessionExpired);
 
   if (!user) {
+    // After a deliberate log out, don't carry this page over to whoever logs in next.
+    if (signedOut) return <Navigate to="/login" replace />;
     const next = encodeURIComponent(location.pathname + location.search);
     return <Navigate to={`/login?next=${next}`} replace />;
   }
@@ -47,7 +48,7 @@ export function GuestOnly({ children }) {
   const { user, sessionExpired } = useAuth();
   const [params] = useSearchParams();
   if (user && !sessionExpired) {
-    return <Navigate to={safeRedirectPath(params.get('next')) || homeFor(user)} replace />;
+    return <Navigate to={landingFor(user, params.get('next'))} replace />;
   }
   return children ?? <Outlet />;
 }

@@ -19,52 +19,50 @@ const user = (id, fullName, email, role, joined, extra = {}) => ({
   email,
   role,
   status: 'active',
-  headline: '',
-  city: '',
   joinedAt: at(joined, '08:00'),
-  notificationsSeenAt: at('2026-10-09', '08:00'),
   ...extra,
 });
 
 export const seedUsers = [
   // The first six appear in the admin "Users" design, in this order.
-  user('usr_nomsa', 'Nomsa Khumalo', 'n.khumalo@gmail.com', 'client', '2026-09-02', { tone: 1, city: 'Johannesburg', notificationsSeenAt: at('2026-10-09', '12:00') }),
-  user('usr_lerato', 'Lerato Mokoena', 'lerato.mokoena@outlook.com', 'freelancer', '2026-08-28', { tone: 0, headline: 'Brand designer', city: 'Johannesburg' }),
-  user('usr_sipho', 'Sipho Dlamini', 'sipho.dlamini@gmail.com', 'freelancer', '2026-08-30', { tone: 2, headline: 'Front-end developer', city: 'Durban' }),
-  user('usr_sizwe', 'Sizwe Mthembu', 's.mthembu@icloud.com', 'client', '2026-10-01', { tone: 3, city: 'Pretoria' }),
-  user('usr_unknown', 'Unknown Growth', 'promo.deals@mail.ru', 'freelancer', '2026-10-07', { tone: 4, status: 'suspended', headline: 'Growth hacker' }),
+  user('usr_nomsa', 'Nomsa Khumalo', 'n.khumalo@gmail.com', 'client', '2026-09-02', { tone: 1 }),
+  user('usr_lerato', 'Lerato Mokoena', 'lerato.mokoena@outlook.com', 'freelancer', '2026-08-28', { tone: 0 }),
+  user('usr_sipho', 'Sipho Dlamini', 'sipho.dlamini@gmail.com', 'freelancer', '2026-08-30', { tone: 2 }),
+  user('usr_sizwe', 'Sizwe Mthembu', 's.mthembu@icloud.com', 'client', '2026-10-01', { tone: 3 }),
+  user('usr_unknown', 'Unknown Growth', 'promo.deals@mail.ru', 'freelancer', '2026-10-07', { tone: 4, status: 'suspended' }),
   user('usr_admin', 'Admin', 'admin@hustlehub.test', 'admin', '2026-08-20', { tone: 5 }),
 
   // Freelancers
-  user('usr_amara', 'Amara Nwosu', 'amara.nwosu@gmail.com', 'freelancer', '2026-08-24', { headline: 'CV writer', city: 'Cape Town' }),
-  user('usr_jaco', 'Jaco Venter', 'jaco.venter@gmail.com', 'freelancer', '2026-08-22', { headline: 'Product photographer', city: 'Pretoria' }),
-  user('usr_thandi', 'Thandi Khoza', 'thandi.khoza@gmail.com', 'freelancer', '2026-08-25', { tone: 6, headline: 'Maths tutor', city: 'Soweto' }),
-  user('usr_zanele', 'Zanele Buthelezi', 'zanele.b@outlook.com', 'freelancer', '2026-08-23', { headline: 'Social media manager', city: 'Johannesburg' }),
-  user('usr_pieter', 'Pieter Smit', 'pieter.smit@gmail.com', 'freelancer', '2026-08-21', { headline: 'Audio engineer', city: 'Stellenbosch' }),
-  user('usr_kayla', 'Kayla Reddy', 'kayla.reddy@gmail.com', 'freelancer', '2026-08-26', { headline: 'Motion designer', city: 'Cape Town' }),
-  user('usr_ayanda', 'Ayanda Mkhize', 'ayanda.mkhize@gmail.com', 'freelancer', '2026-08-24', { headline: 'Android developer', city: 'Pietermaritzburg' }),
-  user('usr_nadia', 'Nadia Fortuin', 'nadia.fortuin@gmail.com', 'freelancer', '2026-08-22', { headline: 'Stationery designer', city: 'Gqeberha' }),
-  user('usr_musa', 'Musa Tshabalala', 'musa.t@gmail.com', 'freelancer', '2026-08-21', { headline: 'SEO specialist', city: 'Polokwane' }),
-  user('usr_elna', 'Elna Pretorius', 'elna.pretorius@gmail.com', 'freelancer', '2026-08-23', { headline: 'Translator', city: 'Bloemfontein' }),
-  user('usr_lwazi', 'Lwazi Hadebe', 'lwazi.hadebe@gmail.com', 'freelancer', '2026-08-21', { headline: 'Event photographer', city: 'Cape Town' }),
-  user('usr_priya', 'Priya Govender', 'priya.govender@gmail.com', 'freelancer', '2026-08-22', { headline: 'Excel consultant', city: 'Durban' }),
-  user('usr_bongani', 'Bongani Zulu', 'bongani.zulu@gmail.com', 'freelancer', '2026-08-21', { headline: 'Voice artist', city: 'Johannesburg' }),
-  user('usr_chloe', 'Chloe Adams', 'chloe.adams@gmail.com', 'freelancer', '2026-08-21', { headline: 'Presentation designer', city: 'Cape Town' }),
+  user('usr_amara', 'Amara Nwosu', 'amara.nwosu@gmail.com', 'freelancer', '2026-08-24'),
+  user('usr_jaco', 'Jaco Venter', 'jaco.venter@gmail.com', 'freelancer', '2026-08-22'),
+  user('usr_thandi', 'Thandi Khoza', 'thandi.khoza@gmail.com', 'freelancer', '2026-08-25', { tone: 6 }),
+  user('usr_zanele', 'Zanele Buthelezi', 'zanele.b@outlook.com', 'freelancer', '2026-08-23'),
+  user('usr_pieter', 'Pieter Smit', 'pieter.smit@gmail.com', 'freelancer', '2026-08-21'),
+  user('usr_kayla', 'Kayla Reddy', 'kayla.reddy@gmail.com', 'freelancer', '2026-08-26'),
+  user('usr_ayanda', 'Ayanda Mkhize', 'ayanda.mkhize@gmail.com', 'freelancer', '2026-08-24'),
+  user('usr_nadia', 'Nadia Fortuin', 'nadia.fortuin@gmail.com', 'freelancer', '2026-08-22'),
+  user('usr_musa', 'Musa Tshabalala', 'musa.t@gmail.com', 'freelancer', '2026-08-21'),
+  user('usr_elna', 'Elna Pretorius', 'elna.pretorius@gmail.com', 'freelancer', '2026-08-23'),
+  user('usr_lwazi', 'Lwazi Hadebe', 'lwazi.hadebe@gmail.com', 'freelancer', '2026-08-21'),
+  user('usr_priya', 'Priya Govender', 'priya.govender@gmail.com', 'freelancer', '2026-08-22'),
+  user('usr_bongani', 'Bongani Zulu', 'bongani.zulu@gmail.com', 'freelancer', '2026-08-21'),
+  user('usr_chloe', 'Chloe Adams', 'chloe.adams@gmail.com', 'freelancer', '2026-08-21'),
 
   // Clients
-  user('usr_lindiwe', 'Lindiwe Sithole', 'lindiwe.sithole@gmail.com', 'client', '2026-08-29', { city: 'Johannesburg' }),
-  user('usr_thabo', 'Thabo Radebe', 'thabo.radebe@gmail.com', 'client', '2026-08-29', { city: 'Johannesburg' }),
-  user('usr_mia', 'Mia Louw', 'mia.louw@gmail.com', 'client', '2026-08-30', { city: 'Cape Town' }),
-  user('usr_kagiso', 'Kagiso Phiri', 'kagiso.phiri@gmail.com', 'client', '2026-08-31', { city: 'Pretoria' }),
+  user('usr_lindiwe', 'Lindiwe Sithole', 'lindiwe.sithole@gmail.com', 'client', '2026-08-29'),
+  user('usr_thabo', 'Thabo Radebe', 'thabo.radebe@gmail.com', 'client', '2026-08-29'),
+  user('usr_mia', 'Mia Louw', 'mia.louw@gmail.com', 'client', '2026-08-30'),
+  user('usr_kagiso', 'Kagiso Phiri', 'kagiso.phiri@gmail.com', 'client', '2026-08-31'),
 ];
 
 // ---------------------------------------------------------------------------
 // Gigs
 // ---------------------------------------------------------------------------
+// Prices are written here in rand for readability but stored in whole cents, like the real backend.
 const pkg = (id, price, deliveryDays, revisions, features = []) => ({
   id,
   name: id[0].toUpperCase() + id.slice(1),
-  price,
+  price: price * 100,
   deliveryDays,
   revisions, // null = unlimited
   features,

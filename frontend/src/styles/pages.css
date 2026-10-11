@@ -288,6 +288,13 @@
   letter-spacing: -0.01em;
 }
 
+.stat__note {
+  margin-top: 2px;
+  font: 500 14px/1.4 var(--font-body);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .income-section-head {
   margin-bottom: 18px;
 }
@@ -367,7 +374,7 @@
   }
 }
 
-/* ================= Freelancer profile & My gigs ================= */
+/* ================= My gigs ================= */
 .profile-head {
   display: flex;
   align-items: center;
@@ -381,18 +388,6 @@
 
 .profile-head__text .subtitle {
   margin-top: 4px;
-}
-
-.profile-head__actions {
-  margin-left: auto;
-}
-
-.profile-since {
-  margin-top: 16px;
-}
-
-.profile-gigs-title {
-  margin-bottom: 20px;
 }
 
 .first-gig {
@@ -424,15 +419,6 @@
 }
 
 @media (max-width: 720px) {
-  .profile-head__actions {
-    margin-left: 0;
-    width: 100%;
-  }
-
-  .profile-head__actions .btn {
-    flex: 1;
-  }
-
   .profile-head .avatar {
     width: 64px !important;
     height: 64px !important;

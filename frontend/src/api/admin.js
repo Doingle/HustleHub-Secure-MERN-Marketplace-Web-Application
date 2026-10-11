@@ -1,4 +1,5 @@
 import { request } from './client';
+import { adminSummaryFromApi, convertField, gigFromApi, transactionFromApi } from './money';
 
 const enc = encodeURIComponent;
 
@@ -25,16 +26,18 @@ export const adminApi = {
 
   /** Every gig on the platform → { gigs } */
   gigs() {
-    return request('/admin/gigs');
+    return request('/admin/gigs').then((data) => convertField(data, 'gigs', gigFromApi));
   },
 
   /** Takes a gig off the platform (soft delete) and closes its reports → { gig } */
   removeGig(id) {
-    return request(`/admin/gigs/${enc(id)}`, { method: 'DELETE' });
+    return request(`/admin/gigs/${enc(id)}`, { method: 'DELETE' }).then((data) => convertField(data, 'gig', gigFromApi));
   },
 
-  /** → { transactions, summary: { totalVolume, monthVolume, monthLabel } } */
+  /** → { transactions, summary: { totalVolume, monthVolume, monthLabel } }, amounts in rand (the server sends cents) */
   transactions() {
-    return request('/admin/transactions');
+    return request('/admin/transactions').then((data) =>
+      convertField(convertField(data, 'transactions', transactionFromApi), 'summary', adminSummaryFromApi),
+    );
   },
 };

@@ -1,12 +1,16 @@
 import { useId } from 'react';
 import { CircleCheck } from 'lucide-react';
 import { endSentence, formatDate, formatDateTime, formatMoney } from '../../utils/format';
+import { bookingSplit } from '../../utils/platformFee';
+import { Amount } from '../ui/Amount';
 import { CoverImage } from '../ui/CoverImage';
 import { Modal, ModalClose } from '../ui/Modal';
 import { StatusBadge } from '../ui/StatusBadge';
 
-export function Receipt({ booking, showStatus }) {
+/** viewer="freelancer" also shows the HustleHub+ fee and what the freelancer received. */
+export function Receipt({ booking, showStatus, viewer = 'client' }) {
   const t = booking.transaction;
+  const split = bookingSplit(booking);
   return (
     <dl className="receipt">
       <div className="receipt__title">Receipt</div>
@@ -42,10 +46,32 @@ export function Receipt({ booking, showStatus }) {
           <StatusBadge status={t?.status || 'paid_simulated'} size="sm" />
         </dd>
       </div>
-      <div className="receipt__row receipt__row--total">
-        <dt>Amount</dt>
-        <dd>{formatMoney(t?.amount ?? booking.price)}</dd>
-      </div>
+      {/* A receipt is a past record, so the conversion is labelled as today's rate, not the rate on the day */}
+      {viewer === 'freelancer' ? (
+        <>
+          <div className="receipt__row">
+            <dt>Client paid</dt>
+            <dd>{formatMoney(split.amount, { cents: true })}</dd>
+          </div>
+          <div className="receipt__row">
+            <dt>HustleHub+ fee ({split.percent}%)</dt>
+            <dd>− {formatMoney(split.fee, { cents: true })}</dd>
+          </div>
+          <div className="receipt__row receipt__row--total">
+            <dt>You receive</dt>
+            <dd>
+              <Amount value={split.earnings} note="at today's rate" cents />
+            </dd>
+          </div>
+        </>
+      ) : (
+        <div className="receipt__row receipt__row--total">
+          <dt>Amount</dt>
+          <dd>
+            <Amount value={split.amount} note="at today's rate" />
+          </dd>
+        </div>
+      )}
     </dl>
   );
 }
@@ -92,7 +118,7 @@ export function ReceiptModal({ booking, variant = 'receipt', viewer = 'client', 
         </div>
       </div>
 
-      <Receipt booking={booking} showStatus={!confirmed} />
+      <Receipt booking={booking} showStatus={!confirmed} viewer={viewer} />
 
       <div className="modal__actions">
         {confirmed ? (

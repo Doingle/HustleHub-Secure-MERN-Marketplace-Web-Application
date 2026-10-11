@@ -53,10 +53,6 @@ app.get("/api/health", (req, res) => {
 const currencyRoutes = require('./routes/currencyRoutes');
 app.use('/api/currency', currencyRoutes);
 
-app.get("/api/health", (req, res) => {
-    res.status(200).json({ message: "HustleHub+ API running", status: "ok" });
-});
-
 //-----------------------------------------------------------
 //the built React app (only when frontend/dist exists), after every API route and before the 404 handler
 const { serveFrontend } = require('./middleware/frontendMiddleware');

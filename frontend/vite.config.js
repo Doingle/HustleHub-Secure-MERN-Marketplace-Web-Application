@@ -21,6 +21,12 @@ export default defineConfig(({ mode }) => {
       },
     },
     
+    build: {
+      // Never inline assets as data: URIs. The API serves this build under a strict Content Security Policy
+      // (font-src 'self', no data:), so small fonts must be emitted as real files, not embedded in the CSS.
+      assetsInlineLimit: 0,
+    },
+
     test: {
       environment: 'jsdom',
       globals: true,

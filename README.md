@@ -525,15 +525,16 @@ This runs the full collection headlessly and prints a pass/fail summary, this is
 cd backend
 npm run test:api
 ```
-This starts its own server and throwaway database, seeds an admin with a random password, runs every collection, and drops the database afterwards, so it is safe to run at any time and never touches your real data. It runs three suites:
+This starts its own server and throwaway database, seeds an admin with a random password, runs every collection, and drops the database afterwards, so it is safe to run at any time and never touches your real data. It runs four suites:
 
 | Suite | Collection | What it proves |
 |---|---|---|
 | `part1-auth` | `HustleHub.postman_collection.json` | Registration, login, validation, sanitisation, gigs, bookings, transactions, income |
 | `admin-rbac-security` | `HustleHub.admin-rbac.postman_collection.json` | Role denials on every admin endpoint, token tampering, suspension and lock-out, cut calculations, reports and takedowns, refunds, security headers, CSP and CORS |
-| `rate-limiting` | `HustleHub.rate-limit.postman_collection.json` | Register and login limits, successful logins not counted, `429` body and headers (run against a server started with low limits) |
+| `currency` | `HustleHub.currency.postman_collection.json` | Display currency: authentication required, the rates endpoint, saving a preference, strict rejection of invalid input, nothing leaked from the rate provider |
+| `rate-limiting` | `HustleHub.rate-limit.postman_collection.json` | Register, login and currency limits, successful logins not counted, `429` body and headers (run against a server started with low limits) |
 
-The process exits non-zero if any assertion fails. HTML, JSON and JUnit reports are written to `backend/reports/newman/`.
+By default the test server has no exchange rate key, so the rates endpoint is expected to answer `503` and a run never calls the rate provider. To check the real `200` response, put `FREECURRENCY_API_KEY` and `NEWMAN_CURRENCY_LIVE=true` in `backend/.env`, then run `npm run test:api` (one provider call, the rates are cached). The process exits non-zero if any assertion fails. HTML, JSON and JUnit reports are written to `backend/reports/newman/`.
 
 ### Frontend tests
 ```bash

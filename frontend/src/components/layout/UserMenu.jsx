@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronDown, Globe, LogOut, RotateCcw, UserRound } from 'lucide-react';
+import { ChevronDown, Globe, LogOut, RotateCcw, ShieldCheck, UserRound } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCurrency } from '../../context/CurrencyContext';
 import { useToast } from '../../context/ToastContext';
@@ -8,6 +8,7 @@ import { useDismiss } from '../../hooks/useDismiss';
 import { config } from '../../config';
 import { Avatar } from '../ui/Avatar';
 import { CurrencyModal } from './CurrencyModal';
+import { TwoFactorModal } from './TwoFactorModal';
 
 const ROLE_LABEL = { client: 'Client', freelancer: 'Freelancer', admin: 'Admin' };
 
@@ -18,6 +19,7 @@ export function UserMenu() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [currencyOpen, setCurrencyOpen] = useState(false);
+  const [twoFactorOpen, setTwoFactorOpen] = useState(false);
   const ref = useRef(null);
   const pillRef = useRef(null);
   const close = useCallback(() => setOpen(false), []);
@@ -82,6 +84,20 @@ export function UserMenu() {
             Currency
             <span className="menu-item__meta">{currency}</span>
           </button>
+          {config.useMocks ? null : (
+            <button
+              type="button"
+              role="menuitem"
+              className="menu-item"
+              onClick={() => {
+                close();
+                setTwoFactorOpen(true);
+              }}
+            >
+              <ShieldCheck size={18} aria-hidden="true" />
+              Two factor
+            </button>
+          )}
           {config.useMocks ? (
             <button type="button" role="menuitem" className="menu-item" onClick={resetDemo}>
               <RotateCcw size={18} aria-hidden="true" />
@@ -108,6 +124,15 @@ export function UserMenu() {
         <CurrencyModal
           onClose={() => {
             setCurrencyOpen(false);
+            pillRef.current?.focus();
+          }}
+        />
+      ) : null}
+
+      {twoFactorOpen ? (
+        <TwoFactorModal
+          onClose={() => {
+            setTwoFactorOpen(false);
             pillRef.current?.focus();
           }}
         />

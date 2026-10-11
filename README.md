@@ -59,7 +59,11 @@
       <li><a href="#jws">JWS</a></li>
     </ul>
   </li>
+  <li><a href="#roles-and-access-control-rbac">Roles and Access Control</a></li>
+  <li><a href="#admin-api">Admin API</a></li>
   <li><a href="#https-implementation">HTTPS Implementation</a></li>
+  <li><a href="#rate-limiting-across-the-api">Rate Limiting</a></li>
+  <li><a href="#security-headers-and-content-security-policy">Security Headers and CSP</a></li>
   <li>
     <a href="#input-validation-and-error-handling">Input Validation and Error Handling</a>
     <ul>
@@ -117,6 +121,7 @@ Everything below assumes you're inside the `backend/` folder unless stated other
 
 ### Prerequisites
 * [Node.js](https://nodejs.org/) (LTS) and npm
+* [MongoDB](https://www.mongodb.com/try/download/community) running locally, or an Atlas connection string (set as `MONGODB_URI`)
 
 ### 1. Install dependencies
 ```bash
@@ -155,6 +160,32 @@ curl -k https://localhost:3000/api/health
 
 ### 6. Test the endpoints
 See [Postman Testing](#postman-testing) for the full collection covering register, login, and the protected `/me` route, with both valid and invalid cases.
+
+### 7. Create an admin account
+Admins cannot sign up through the app. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env`, then:
+```bash
+npm run seed:admin
+```
+Running it again changes nothing.
+
+### 8. Run the frontend (development)
+```bash
+cd ../frontend
+npm install
+npm run dev
+```
+Open `http://localhost:5173`. By default the frontend uses its in-browser mock API. To use the real backend, start it first and set `VITE_USE_MOCKS=false` (for example in `frontend/.env.local`). Requests go to `/api` and Vite proxies them to the backend.
+
+### 9. Run the built app under the Content Security Policy
+```bash
+cd ../frontend
+VITE_USE_MOCKS=false npm run build
+cd ../backend
+npm start
+```
+The backend detects `frontend/dist` and serves the whole app from one address (for example `https://localhost:3000`), with every security header applied to the UI as well as the API. Set `SERVE_FRONTEND=false` to turn this off.
+
+> **Windows Git Bash:** do not set `VITE_API_URL=/api` on the command line. Git Bash rewrites it into a Windows path. The default is already `/api`.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -219,6 +250,50 @@ Why JWT over server-side sessions: a session-based approach needs a shared sessi
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
+## Roles and Access Control (RBAC)
+Every account has exactly one role, stored on the user record and re-checked on **every** request.
+
+| Role | Can do | Cannot do |
+|---|---|---|
+| **client** | Browse live gigs, book a gig, view and cancel their own bookings, report a gig | Create or edit gigs, see income, reach any `/api/admin` route |
+| **freelancer** | Create, edit and delete their own gigs, view bookings on their gigs and their income, report other people's gigs | Book gigs, edit anyone else's gig, reach any `/api/admin` route |
+| **admin** | View users, platform transactions and the HustleHub+ cut, remove gigs, review reports, suspend or reinstate accounts | Be created through sign-up, or be suspended through the API |
+
+**How it is enforced**
+* `requireAuth` verifies the JWT, then loads the user from the database. Role and account status come from the database, not the token, so a suspended, deleted or demoted account loses access on its very next request instead of when its token expires.
+* `requireRole(...roles)` sits in front of every protected route. A wrong role returns `403`, a missing or invalid token returns `401`.
+* **Ownership:** a freelancer editing someone else's live gig gets `403`; private resources such as drafts and other people's bookings return `404`, so their existence is not confirmed.
+* **Admin area:** `routes/adminRoutes.js` applies `requireAuth` and `requireRole('admin')` once for the whole router, so any route added there later is admin-only by default.
+* **Admins cannot self-register.** The sign-up endpoint accepts only `client` and `freelancer` (and the service checks that again). Admin accounts are created with `npm run seed:admin`.
+* **Suspension:** a suspended user is refused at login (after the password is verified, so a stranger cannot confirm the account exists) and any token they already hold stops working immediately.
+
+**Benefits for HustleHub+:** Because the role is read from the database on every request, an admin's decision takes effect immediately rather than after a token expires. Because the role claim in a token is never trusted on its own, editing a token to say `admin` achieves nothing: the signature check fails, and even a valid token only ever carries the role currently stored for that user.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Admin API
+All routes under `/api/admin` require an admin session. Responses never include password hashes, and email addresses are masked (`jan••••@example.com`) so an admin can tell accounts apart without full addresses reaching the browser.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/admin/users` | List accounts. Query: `q` (search), `role`, `status`, `page`, `pageSize` (max 100) |
+| `PATCH /api/admin/users/:id` | `{ "status": "active" \| "suspended" }`. Admin accounts cannot be suspended |
+| `GET /api/admin/transactions` | Every booking's transaction with the platform cut recorded on it, plus platform totals |
+| `GET /api/admin/gigs` | Every gig with owner status, booking count and open reports |
+| `DELETE /api/admin/gigs/:id` | Take a gig down. Its open reports are closed, existing bookings and transactions are left alone, and the owner cannot republish it |
+| `GET /api/admin/reports` | Open reports on gigs, newest first |
+| `POST /api/admin/reports/:id/dismiss` | Dismiss a report (safe to repeat) |
+
+**Platform cut report.** The transactions endpoint returns, in whole cents of ZAR:
+* per transaction: `amount`, `platformCutPercent`, `platformCutAmount`, `freelancerEarnings`, `sizeTier`, `status`
+* in `summary`: `totalVolume`, `monthVolume`, `totalCut`, `monthCut`, `totalFreelancerEarnings`, counts, and a `byTier` breakdown (small 5%, medium 6%, large 7%)
+
+Refunded transactions stay in the list but are excluded from every money total, and the cut is a snapshot taken at booking time, so changing the fee rule later never rewrites history.
+
+**Reporting a gig.** `POST /api/gigs/:id/reports` lets a client or freelancer flag a live gig (`reason` from a fixed list, optional `details`, HTML stripped). You cannot report your own gig, and the same person can only have one open report per gig.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
 ## HTTPS Implementation
 The server can run over HTTPS locally using a self-signed SSL certificate, so traffic between client and server is encrypted even in local development.
 
@@ -248,6 +323,53 @@ Every request to the API currently carries something worth protecting.
 - 'POST /api/auth/login' sends a plaintext password. Although the server hashes it, it still has to arrive un-hashed to be checked.
 - A successful login returns a JWT token which grants full access to whoever holds it for the next hour.
 Without HTTPS, both of the above points would travel as plain, human-readable text. Which means anyone on the same network path could read the submitted password directly off the wire or capture the JWT and impersonate that user for the rest of that token's lifetime. TLS is what makes the entire authentication flow private.
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Rate Limiting Across the API
+Sensitive endpoints are limited per IP address with `express-rate-limit`. All defaults are for a 15 minute window and can be changed with environment variables (see `.env.example`).
+
+| Endpoint | Default limit | Variable | Counts |
+|---|---|---|---|
+| `POST /api/auth/register` | 10 | `RATE_LIMIT_REGISTER_MAX` | every attempt |
+| `POST /api/auth/login` | 10 | `RATE_LIMIT_LOGIN_MAX` | **failed** attempts only |
+| `POST /api/bookings` | 20 | `RATE_LIMIT_BOOKING_MAX` | every attempt |
+| `PATCH /api/bookings/:id/status` | 30 | `RATE_LIMIT_BOOKING_UPDATE_MAX` | every attempt |
+| `POST` / `PATCH` / `DELETE` gigs | 30 | `RATE_LIMIT_GIG_WRITE_MAX` | every attempt |
+| `POST /api/gigs/:id/reports` | 10 | `RATE_LIMIT_REPORT_MAX` | every attempt |
+
+A blocked request gets `429` with `{ "error": "...", "retryAfterSeconds": n }` plus standard `Retry-After` and `RateLimit` headers, so a client can show a clear "try again in n seconds" message.
+
+**Benefits for HustleHub+:** Login only counts *failed* attempts, so brute-forcing a password is throttled while a real user who types the right password is never locked out. Registration limits slow mass account creation, and the booking and report limits stop a script flooding freelancers with fake orders or the admin queue with noise.
+
+**Known limitation:** counters are held in memory, so they reset when the server restarts and are not shared between multiple server instances. A shared store such as Redis would be the next step for a multi-instance deployment.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Security Headers and Content Security Policy
+Headers are set with [Helmet](https://helmetjs.github.io/) as the first middleware, so **every** response carries them, including errors, `404`s and `429`s.
+
+| Header | Value | Protects against |
+|---|---|---|
+| `Content-Security-Policy` | see below | XSS, data exfiltration, clickjacking |
+| `X-Content-Type-Options` | `nosniff` | MIME sniffing |
+| `X-Frame-Options` | `DENY` | Clickjacking (older browsers) |
+| `Referrer-Policy` | `no-referrer` | Leaking URLs to other sites |
+| `Permissions-Policy` | camera, microphone, geolocation, payment, usb disabled | Unneeded browser features |
+| `Cross-Origin-Resource-Policy` / `Cross-Origin-Opener-Policy` | `same-site` / `same-origin` | Cross-origin data leaks |
+| `Cache-Control` | `no-store` on `/api` | Personal and financial data being cached |
+| `Strict-Transport-Security` | 1 year, `includeSubDomains` (production only) | Downgrade to HTTP |
+| `X-Powered-By` | removed | Fingerprinting |
+
+**Content Security Policy.** `default-src 'self'`, `script-src 'self'`, `style-src 'self'`, `font-src 'self'`, `connect-src 'self'`, `img-src 'self' data: https:` (gig images are https links), `object-src 'none'`, `frame-src 'none'`, `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'`, plus `upgrade-insecure-requests` in production. There is no `'unsafe-inline'` and no `'unsafe-eval'` anywhere, so injected scripts or styles will not run even if input sanitisation were ever bypassed.
+
+**CORS** only allows the origins listed in `FRONTEND_ORIGIN` (default `http://localhost:5173`), uses no cookies, and exposes only the rate-limit headers and `X-Request-Id` to the browser.
+
+**The UI runs under this policy.** The built React app is served by Express from the same origin (see *Run the built app under the Content Security Policy* in Getting Started), so the policy covers the real interface, not just API responses. It was checked in a real browser as a client, a freelancer and an admin with no violations, and with deliberate injection attempts (an inline script, an inline `onerror` handler, a `style=""` attribute, a third-party script, `eval`, and a `fetch` to an outside site), each of which was blocked.
+
+**Why HSTS is production only:** HSTS applies per host, not per port, so sending it from `localhost` would make a browser force HTTPS on every local port, including the Vite dev server.
+
+**Benefits for HustleHub+:** The session token lives in `sessionStorage`, which any injected script could read. A strict CSP is what stops that script from running or from sending the token anywhere, so it is the second line of defence behind input sanitisation.
+
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Input Validation & Error Handling
@@ -397,6 +519,28 @@ npm run test:postman
 This runs the full collection headlessly and prints a pass/fail summary, this is useful for quickly re-verifying nothing broke after a change, without opening Postman.
 
 **Note:** the register-valid requests generate a unique email per run (via a pre-request script), so the collection can be re-run against the same server repeatedly without hitting false `409 Conflict` failures.
+
+### Running the whole suite with one command
+```bash
+cd backend
+npm run test:api
+```
+This starts its own server and throwaway database, seeds an admin with a random password, runs every collection, and drops the database afterwards, so it is safe to run at any time and never touches your real data. It runs three suites:
+
+| Suite | Collection | What it proves |
+|---|---|---|
+| `part1-auth` | `HustleHub.postman_collection.json` | Registration, login, validation, sanitisation, gigs, bookings, transactions, income |
+| `admin-rbac-security` | `HustleHub.admin-rbac.postman_collection.json` | Role denials on every admin endpoint, token tampering, suspension and lock-out, cut calculations, reports and takedowns, refunds, security headers, CSP and CORS |
+| `rate-limiting` | `HustleHub.rate-limit.postman_collection.json` | Register and login limits, successful logins not counted, `429` body and headers (run against a server started with low limits) |
+
+The process exits non-zero if any assertion fails. HTML, JSON and JUnit reports are written to `backend/reports/newman/`.
+
+### Frontend tests
+```bash
+cd frontend
+npm test
+```
+Runs the Vitest suite (component rendering, form input and submission, and API client behaviour).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

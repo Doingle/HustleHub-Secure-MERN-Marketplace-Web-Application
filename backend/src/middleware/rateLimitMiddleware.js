@@ -60,4 +60,11 @@ const bookingLimiter = createLimiter({
     message: 'Too many booking requests, please try again later',
 });
 
-module.exports = { createLimiter, registerLimiter, loginLimiter, twoFactorLimiter, bookingLimiter };
+//reporting a gig, stops one account flooding the admin queue. Apply to POST /gigs/:id/reports
+const reportLimiter = createLimiter({
+    windowMs: intFromEnv('RATE_LIMIT_REPORT_WINDOW_MS', FIFTEEN_MINUTES),
+    limit: intFromEnv('RATE_LIMIT_REPORT_MAX', 10),
+    message: 'Too many reports, please try again later',
+});
+
+module.exports = { createLimiter, registerLimiter, loginLimiter, twoFactorLimiter, bookingLimiter, reportLimiter };

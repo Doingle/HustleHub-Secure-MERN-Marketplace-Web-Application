@@ -79,3 +79,42 @@ describe('GigEditorPage cover image link', () => {
     expect(await savedGig()).toBeUndefined();
   });
 });
+
+describe('GigEditorPage packages', () => {
+  it('lets a new gig have all three packages, and saves them', async () => {
+    const { user } = renderApp('/freelancer/gigs/new');
+    await startGig(user);
+
+    // No need to publish first: Standard and Premium can be added straight away.
+    await user.click(screen.getByRole('button', { name: 'Add Standard package' }));
+    await user.click(screen.getByRole('button', { name: 'Add Premium package' }));
+    const prices = screen.getAllByLabelText('Price');
+    expect(prices).toHaveLength(3);
+    await user.type(prices[0], '850');
+    await user.type(prices[1], '1500');
+    await user.type(prices[2], '6000');
+
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(await screen.findByText('Draft saved.')).toBeInTheDocument();
+    const gig = await savedGig();
+    expect(gig.packages.map((p) => [p.id, p.price])).toEqual([
+      ['basic', 85000],
+      ['standard', 150000],
+      ['premium', 600000],
+    ]);
+  });
+
+  it('shows what the freelancer receives once the HustleHub+ fee is taken', async () => {
+    const { user, container } = renderApp('/freelancer/gigs/new');
+    await startGig(user);
+    expect(container.querySelector('.payout')).toBeNull();
+
+    await user.type(screen.getByLabelText('Price'), '850');
+
+    const payout = container.querySelector('.payout');
+    expect(payout).toHaveTextContent('You receive per Basic booking');
+    expect(payout.querySelector('.payout__amount')).toHaveTextContent(/^R\s807\.50$/);
+    expect(payout).toHaveTextContent(/Client pays\s*R\s850\.00/);
+    expect(payout).toHaveTextContent(/HustleHub\+ fee \(5%\)\s*− R\s42\.50/);
+  });
+});

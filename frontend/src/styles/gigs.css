@@ -873,6 +873,55 @@
   width: 112px;
 }
 
+/* "You receive per Basic booking" — the take-home amount once the HustleHub+ fee is taken */
+.payout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 32px;
+  margin-top: 16px;
+  padding: 16px 20px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.payout__label {
+  font: 500 14px/1.4 var(--font-body);
+  color: var(--text);
+}
+
+.payout__amount {
+  font: 800 26px/1.15 var(--font-display);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.payout__split {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 4px 24px;
+  margin: 0;
+  font: 500 15px/1.4 var(--font-body);
+}
+
+.payout__split div {
+  display: contents;
+}
+
+.payout__split dt {
+  color: var(--text);
+}
+
+.payout__split dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .tags {
   display: flex;
   flex-wrap: wrap;

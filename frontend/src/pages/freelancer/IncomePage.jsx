@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { bookingsApi } from '../../api';
 import { useApi } from '../../hooks/useApi';
 import { formatDate, formatMonthYear } from '../../utils/format';
+import { bookingSplit } from '../../utils/platformFee';
 import { ReceiptModal } from '../../components/gigs/ReceiptModal';
 import { Amount } from '../../components/ui/Amount';
 import { CoverImage } from '../../components/ui/CoverImage';
@@ -72,7 +73,10 @@ export default function IncomePage() {
   return (
     <div className="page page--medium">
       <header className="income-head">
-        <h1 className="page-title">Bookings &amp; income</h1>
+        <div>
+          <h1 className="page-title">Bookings &amp; income</h1>
+          <p className="subtitle">Earnings are what you receive once the HustleHub+ fee is taken.</p>
+        </div>
         {data ? (
           <div className="income-head__stats">
             <Stat label="Total earned" value={summary.totalEarned} />
@@ -102,7 +106,7 @@ export default function IncomePage() {
                   {bookings.length ? <th scope="col">Transaction</th> : null}
                   <th scope="col">Status</th>
                   <th scope="col" className="num">
-                    Amount
+                    Earnings
                   </th>
                 </tr>
               </thead>
@@ -144,8 +148,9 @@ export default function IncomePage() {
                       <td data-label="Status">
                         <StatusBadge status={b.status} />
                       </td>
-                      <td data-label="Amount" className="num nowrap">
-                        <Amount value={b.price} />
+                      <td data-label="Earnings" className="num nowrap">
+                        {/* After the HustleHub+ fee; the receipt shows the full split */}
+                        <Amount value={bookingSplit(b).earnings} />
                       </td>
                     </tr>
                   ))

@@ -14,6 +14,7 @@ import {
   validateCoverUrl,
   validateSafeText,
 } from '../utils/validation';
+import { feeForCents } from '../utils/platformFee';
 import { getDb, hashPassword, randomId, saveDb } from './db';
 
 // ---------------------------------------------------------------------------
@@ -231,10 +232,17 @@ function bookingView(db, b, viewer) {
       id: txn.id,
       amount: txn.amount,
       currency: txn.currency,
+      ...txnSplit(txn),
       status: txn.status,
       createdAt: txn.createdAt,
     },
   };
+}
+
+/** The HustleHub+ cut on a transaction, in cents, with the same field names as the real backend. */
+function txnSplit(txn) {
+  const { sizeTier, percent, feeCents, earningsCents } = feeForCents(txn.amount);
+  return { sizeTier, platformCutPercent: percent, platformCutAmount: feeCents, freelancerEarnings: earningsCents };
 }
 
 const byNewest = (key) => (a, b) => new Date(b[key]) - new Date(a[key]);
@@ -620,11 +628,17 @@ on('GET', '/bookings/mine', ({ db, me }) => {
 on('GET', '/bookings/received', ({ db, me }) => {
   const mine = db.bookings.filter((b) => b.freelancerId === me.id).sort(byNewest('createdAt'));
   const earning = mine.filter((b) => b.status !== 'cancelled');
+  // Like the backend: earnings are what's left after the HustleHub+ cut, all in cents.
+  const sum = (list, pick) => list.reduce((total, b) => total + pick(feeForCents(b.price), b), 0);
   return reply(200, {
     bookings: mine.map((b) => bookingView(db, b, me)),
     summary: {
-      totalEarned: earning.reduce((sum, b) => sum + b.price, 0),
-      monthEarned: earning.filter((b) => isSameMonth(b.createdAt)).reduce((sum, b) => sum + b.price, 0),
+      currency: 'ZAR',
+      totalGross: sum(earning, (_, b) => b.price),
+      totalPlatformCut: sum(earning, (split) => split.feeCents),
+      totalEarned: sum(earning, (split) => split.earningsCents),
+      monthEarned: sum(earning.filter((b) => isSameMonth(b.createdAt)), (split) => split.earningsCents),
+      paidCount: earning.length,
       monthLabel: formatMonthYear(new Date()),
     },
   });
@@ -735,6 +749,8 @@ on('GET', '/admin/transactions', ({ db }) => {
       id: t.id,
       bookingId: t.bookingId,
       amount: t.amount,
+      currency: t.currency,
+      ...txnSplit(t),
       status: t.status,
       createdAt: t.createdAt,
       gigTitle: b?.gigTitle ?? '—',
@@ -742,14 +758,23 @@ on('GET', '/admin/transactions', ({ db }) => {
       to: publicUser(userById(db, t.toUserId)),
     };
   });
-  const volume = (list) => list.reduce((sum, t) => sum + t.amount, 0);
+  // Like the backend, only paid records count towards the money totals.
+  const paid = transactions.filter((t) => t.status === 'paid_simulated');
+  const thisMonth = paid.filter((t) => isSameMonth(t.createdAt));
+  const total = (list, key) => list.reduce((sum, t) => sum + t[key], 0);
   return reply(200, {
     transactions,
     summary: {
-      totalVolume: volume(transactions),
-      monthVolume: volume(transactions.filter((t) => isSameMonth(t.createdAt))),
+      unit: 'cents',
+      currency: 'ZAR',
+      totalVolume: total(paid, 'amount'),
+      monthVolume: total(thisMonth, 'amount'),
+      totalCut: total(paid, 'platformCutAmount'),
+      monthCut: total(thisMonth, 'platformCutAmount'),
+      totalFreelancerEarnings: total(paid, 'freelancerEarnings'),
       monthLabel: formatMonthYear(new Date()),
       count: transactions.length,
+      paidCount: paid.length,
     },
   });
 }, ADMIN);

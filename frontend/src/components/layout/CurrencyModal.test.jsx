@@ -163,7 +163,7 @@ describe('Display currency for freelancers', () => {
     const { container } = renderApp('/freelancer/income');
 
     const totalEarned = (await screen.findByText('Total earned')).closest('.stat');
-    expect(totalEarned.querySelector('.stat__value')).toHaveTextContent(/^R\s[\d\s]+≈ \$[\d,.]+$/);
-    expect(container.querySelector('.income-table td[data-label="Amount"]')).toHaveTextContent(/^R\s[\d\s]+≈ \$[\d,.]+$/);
+    expect(totalEarned.querySelector('.stat__value')).toHaveTextContent(/^R\s[\d\s.]+≈ \$[\d,.]+$/);
+    expect(container.querySelector('.income-table td[data-label="Earnings"]')).toHaveTextContent(/^R\s[\d\s.]+≈ \$[\d,.]+$/);
   });
 });

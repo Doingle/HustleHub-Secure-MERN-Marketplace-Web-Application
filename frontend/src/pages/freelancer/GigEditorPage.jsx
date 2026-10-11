@@ -6,8 +6,9 @@ import { useAuth } from '../../context/AuthContext';
 import { useCurrency } from '../../context/CurrencyContext';
 import { useToast } from '../../context/ToastContext';
 import { CATEGORIES, getCategory } from '../../constants/categories';
-import { formatTime } from '../../utils/format';
+import { formatMoney, formatTime } from '../../utils/format';
 import { loadImageRatio } from '../../utils/images';
+import { feeForRand } from '../../utils/platformFee';
 import {
   LIMITS,
   fieldErrorsFromApi,
@@ -112,6 +113,32 @@ function FeedPreview({ form, owner }) {
   );
 }
 
+/** What the freelancer takes home from one booking of this package, once the HustleHub+ fee is taken. */
+function PayoutPreview({ pkg }) {
+  if (validatePrice(pkg.price)) return null;
+  const price = Number(pkg.price);
+  const { percent, fee, earnings } = feeForRand(price);
+  const name = pkg.id[0].toUpperCase() + pkg.id.slice(1);
+  return (
+    <div className="payout">
+      <div>
+        <p className="payout__label">You receive per {name} booking</p>
+        <p className="payout__amount">{formatMoney(earnings, { cents: true })}</p>
+      </div>
+      <dl className="payout__split">
+        <div>
+          <dt>Client pays</dt>
+          <dd>{formatMoney(price, { cents: true })}</dd>
+        </div>
+        <div>
+          <dt>HustleHub+ fee ({percent}%)</dt>
+          <dd>− {formatMoney(fee, { cents: true })}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
 function PackageFields({ pkg, errors, show, onChange, onBlur, title, onRemove }) {
   const err = (field) => (show(`packages.${pkg.id}.${field}`) ? errors[`packages.${pkg.id}.${field}`] : null);
   return (
@@ -128,7 +155,7 @@ function PackageFields({ pkg, errors, show, onChange, onBlur, title, onRemove })
         </div>
       ) : null}
       <div className="package-fields__row">
-        <Field id={`pkg-${pkg.id}-price`} label="Price" error={err('price')} className="package-fields__price">
+        <Field id={`pkg-${pkg.id}-price`} label="Price" hint="R 50 to R 100 000" error={err('price')} className="package-fields__price">
           {(a11y) => (
             <div className="affix">
               <span className="affix__text affix__text--prefix" aria-hidden="true">
@@ -179,6 +206,7 @@ function PackageFields({ pkg, errors, show, onChange, onBlur, title, onRemove })
           )}
         </Field>
       </div>
+      <PayoutPreview pkg={pkg} />
     </div>
   );
 }
@@ -545,56 +573,51 @@ function GigForm({ gig, owner }) {
             <h2 id="starting-package" className="editor__h">
               Starting package
             </h2>
-            <p className="caption editor__sub">
-              This is the “From” price clients see on your feed card.
-              {isLive ? '' : ' You can add Standard and Premium after publishing.'}
-            </p>
+            <p className="caption editor__sub">This is the “From” price clients see on your feed card.</p>
             <PackageFields pkg={basic} errors={errors} show={show} onBlur={touch} onChange={(c) => updatePackage('basic', c)} />
           </section>
 
-          {isLive ? (
-            <section className="editor__section" aria-labelledby="more-packages">
-              <h2 id="more-packages" className="editor__h">
-                More packages
-              </h2>
-              <p className="caption editor__sub">Offer a bigger version of the same gig. Clients compare packages side by side.</p>
-              {form.packages
-                .filter((p) => p.id !== 'basic')
-                .map((p) => (
-                  <PackageFields
-                    key={p.id}
-                    pkg={p}
-                    title={p.id === 'standard' ? 'Standard' : 'Premium'}
-                    errors={errors}
-                    show={show}
-                    onBlur={touch}
-                    onChange={(c) => updatePackage(p.id, c)}
-                    onRemove={() => update({ packages: form.packages.filter((x) => x.id !== p.id) })}
-                  />
+          <section className="editor__section" aria-labelledby="more-packages">
+            <h2 id="more-packages" className="editor__h">
+              More packages
+            </h2>
+            <p className="caption editor__sub">Offer bigger versions of the same gig. Clients compare packages side by side.</p>
+            {form.packages
+              .filter((p) => p.id !== 'basic')
+              .map((p) => (
+                <PackageFields
+                  key={p.id}
+                  pkg={p}
+                  title={p.id === 'standard' ? 'Standard' : 'Premium'}
+                  errors={errors}
+                  show={show}
+                  onBlur={touch}
+                  onChange={(c) => updatePackage(p.id, c)}
+                  onRemove={() => update({ packages: form.packages.filter((x) => x.id !== p.id) })}
+                />
+              ))}
+            {missingExtras.length ? (
+              <div className="btn-row">
+                {missingExtras.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className="btn btn--tertiary btn--sm"
+                    onClick={() =>
+                      update({
+                        packages: [...form.packages, blankPackage(id)].sort(
+                          (a, b) => ['basic', 'standard', 'premium'].indexOf(a.id) - ['basic', 'standard', 'premium'].indexOf(b.id),
+                        ),
+                      })
+                    }
+                  >
+                    <Plus size={16} aria-hidden="true" />
+                    Add {id === 'standard' ? 'Standard' : 'Premium'} package
+                  </button>
                 ))}
-              {missingExtras.length ? (
-                <div className="btn-row">
-                  {missingExtras.map((id) => (
-                    <button
-                      key={id}
-                      type="button"
-                      className="btn btn--tertiary btn--sm"
-                      onClick={() =>
-                        update({
-                          packages: [...form.packages, blankPackage(id)].sort(
-                            (a, b) => ['basic', 'standard', 'premium'].indexOf(a.id) - ['basic', 'standard', 'premium'].indexOf(b.id),
-                          ),
-                        })
-                      }
-                    >
-                      <Plus size={16} aria-hidden="true" />
-                      Add {id === 'standard' ? 'Standard' : 'Premium'} package
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </section>
-          ) : null}
+              </div>
+            ) : null}
+          </section>
 
           <div className="field">
             <p className="field-label" id="tags-label">

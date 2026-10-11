@@ -288,6 +288,13 @@
   letter-spacing: -0.01em;
 }
 
+.stat__note {
+  margin-top: 2px;
+  font: 500 14px/1.4 var(--font-body);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .income-section-head {
   margin-bottom: 18px;
 }

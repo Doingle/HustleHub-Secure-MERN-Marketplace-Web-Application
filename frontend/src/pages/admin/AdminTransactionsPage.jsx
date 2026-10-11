@@ -2,9 +2,21 @@ import { useState } from 'react';
 import { adminApi } from '../../api';
 import { useApi } from '../../hooks/useApi';
 import { formatDateTime, formatMoney, pluralise } from '../../utils/format';
+import { describeFeeRule, transactionSplit } from '../../utils/platformFee';
 import { LoadingBlock, ServerErrorState } from '../../components/ui/States';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { TableSearch } from './AdminUsersPage';
+
+/** The fee HustleHub+ took on this transaction, with the rate under it. */
+function Cut({ transaction }) {
+  const { fee, percent } = transactionSplit(transaction);
+  return (
+    <>
+      {formatMoney(fee, { cents: true })}
+      <span className="amount-approx">{percent}%</span>
+    </>
+  );
+}
 
 export default function AdminTransactionsPage() {
   const { data, error, loading, reload } = useApi(() => adminApi.transactions(), []);
@@ -24,17 +36,24 @@ export default function AdminTransactionsPage() {
       <header className="income-head">
         <div>
           <h1 className="page-title">Transactions</h1>
-          <p className="subtitle">Every booking creates a simulated transaction record. Amounts are in whole rands.</p>
+          <p className="subtitle">
+            Every booking creates a simulated transaction record. HustleHub+ keeps {describeFeeRule()}, based on the
+            booked package’s price.
+          </p>
         </div>
         {summary ? (
           <div className="income-head__stats">
             <div className="stat">
               <p className="stat__label">Total volume</p>
               <p className="stat__value">{formatMoney(summary.totalVolume)}</p>
+              <p className="stat__note">{formatMoney(summary.monthVolume)} in {summary.monthLabel}</p>
             </div>
             <div className="stat">
-              <p className="stat__label">{summary.monthLabel}</p>
-              <p className="stat__value">{formatMoney(summary.monthVolume)}</p>
+              <p className="stat__label">HustleHub+ cut</p>
+              <p className="stat__value">{formatMoney(summary.totalCut ?? 0)}</p>
+              <p className="stat__note">
+                {formatMoney(summary.monthCut ?? 0)} in {summary.monthLabel}
+              </p>
             </div>
           </div>
         ) : null}
@@ -63,12 +82,15 @@ export default function AdminTransactionsPage() {
                 <th scope="col" className="num">
                   Amount
                 </th>
+                <th scope="col" className="num">
+                  HustleHub+ cut
+                </th>
               </tr>
             </thead>
             <tbody>
               {rows.length === 0 ? (
                 <tr className="table-empty">
-                  <td colSpan={6}>
+                  <td colSpan={7}>
                     <div className="state">
                       <h3 className="state__title state__title--sm">
                         {q ? `No transactions match “${query.trim()}”` : 'No transactions yet'}
@@ -100,6 +122,9 @@ export default function AdminTransactionsPage() {
                     </td>
                     <td data-label="Amount" className="num nowrap">
                       {formatMoney(t.amount)}
+                    </td>
+                    <td data-label="HustleHub+ cut" className="num nowrap">
+                      <Cut transaction={t} />
                     </td>
                   </tr>
                 ))

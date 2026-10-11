@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { CircleAlert, Info } from 'lucide-react';
 import { bookingsApi } from '../../api';
+import { useCurrency } from '../../context/CurrencyContext';
 import { useToast } from '../../context/ToastContext';
 import { addDays, endSentence, formatMoney, formatPackageTerms, toInputDate } from '../../utils/format';
 import { LIMITS, fieldErrorsFromApi, stripHtml, validatePhone } from '../../utils/validation';
@@ -11,6 +12,8 @@ import { Modal, ModalClose } from '../ui/Modal';
 export function BookingModal({ gig, pkg, onClose, onBooked }) {
   const titleId = useId();
   const toast = useToast();
+  const { approx } = useCurrency();
+  const approxTotal = approx(pkg.price);
   const minDate = toInputDate(addDays(new Date(), 1));
   const maxDate = toInputDate(addDays(new Date(), 365));
   const [form, setForm] = useState({ startDate: toInputDate(addDays(new Date(), 5)), phone: '', brief: '' });
@@ -147,7 +150,11 @@ export function BookingModal({ gig, pkg, onClose, onBooked }) {
         <hr className="divider" />
         <div className="booking-total">
           <span className="field-label">Total</span>
-          <span className="booking-total__amount">{formatMoney(pkg.price)}</span>
+          {/* The charge is always in rand; a converted figure is only a guide */}
+          <span className="booking-total__value">
+            <span className="booking-total__amount">{formatMoney(pkg.price)}</span>
+            {approxTotal ? <span className="caption">{approxTotal} at today&apos;s rate · charged in rand</span> : null}
+          </span>
         </div>
 
         <div className="alert alert--info">

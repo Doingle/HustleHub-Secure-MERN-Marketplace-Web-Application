@@ -1,5 +1,6 @@
 import { config } from '../config';
 import { CATEGORIES, getCategory } from '../constants/categories';
+import { BASE_CURRENCY, isSupportedCurrency } from '../constants/currencies';
 import { displayName, formatMonthYear, formatPackageTerms, formatMoney, formatDate } from '../utils/format';
 import {
   LIMITS,
@@ -150,7 +151,13 @@ function publicUser(u) {
 }
 
 function selfUser(u) {
-  return { ...publicUser(u), fullName: u.fullName, email: u.email, joinedAt: u.joinedAt };
+  return {
+    ...publicUser(u),
+    fullName: u.fullName,
+    email: u.email,
+    joinedAt: u.joinedAt,
+    preferredCurrency: u.preferredCurrency || BASE_CURRENCY,
+  };
 }
 
 export function maskEmail(email) {
@@ -709,6 +716,40 @@ on('POST', '/notifications/read', ({ me }) => {
   me.notificationsSeenAt = new Date().toISOString();
   return reply(200, { ok: true });
 }, { roles: ['client', 'freelancer'] });
+
+// ---------------------------------------------------------------------------
+// Display currency
+// ---------------------------------------------------------------------------
+// Fixed demo rates (what one rand buys) so the picker works without the backend. The real API
+// fetches live rates from freecurrencyapi.com on the server; the browser never calls the provider.
+const DEMO_RATES = {
+  USD: 0.055, EUR: 0.0472, GBP: 0.041, AUD: 0.0838, BRL: 0.296, CAD: 0.076, CHF: 0.0438,
+  CNY: 0.392, CZK: 1.15, DKK: 0.352, HKD: 0.428, HUF: 18.5, IDR: 913, ILS: 0.184, INR: 4.84,
+  JPY: 8.18, KRW: 76.6, MXN: 1.02, MYR: 0.232, NOK: 0.551, NZD: 0.0945, PHP: 3.19, PLN: 0.201,
+  SEK: 0.519, SGD: 0.071, THB: 1.78, TRY: 2.29,
+};
+
+on('GET', '/currency/rates', () => {
+  const updatedAt = new Date();
+  updatedAt.setHours(9, 0, 0, 0);
+  if (updatedAt > new Date()) updatedAt.setDate(updatedAt.getDate() - 1);
+  return reply(200, {
+    base: BASE_CURRENCY,
+    rates: { [BASE_CURRENCY]: 1, ...DEMO_RATES },
+    updatedAt: updatedAt.toISOString(),
+    source: 'demo rates (mock API)',
+    stale: false,
+  });
+});
+
+on('PUT', '/currency/preference', ({ me, body }) => {
+  const extra = Object.keys(body).find((k) => k !== 'currency');
+  if (extra) throw invalid([issue(extra, `Unrecognized key: "${extra}"`)]);
+  const code = typeof body.currency === 'string' ? body.currency.trim().toUpperCase() : '';
+  if (!isSupportedCurrency(code)) throw invalid([issue('currency', 'Currency must be one of the supported currency codes')]);
+  me.preferredCurrency = code;
+  return reply(200, { preferredCurrency: code });
+});
 
 // ---------------------------------------------------------------------------
 // Admin

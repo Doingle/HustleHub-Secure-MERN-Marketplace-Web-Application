@@ -3,10 +3,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Check, Flag, Pencil, Share, X } from 'lucide-react';
 import { gigsApi } from '../../api';
 import { useAuth } from '../../context/AuthContext';
+import { useCurrency } from '../../context/CurrencyContext';
 import { useToast } from '../../context/ToastContext';
 import { useApi } from '../../hooks/useApi';
 import { getCategory } from '../../constants/categories';
-import { formatFromPrice, formatMoney, formatPackageTerms } from '../../utils/format';
+import { formatMoney, formatPackageTerms } from '../../utils/format';
 import { Avatar } from '../ui/Avatar';
 import { CoverImage } from '../ui/CoverImage';
 import { ServerErrorState } from '../ui/States';
@@ -38,6 +39,7 @@ export function GigPanel({ gigId, onClose, linkFor, onSelectGig, variant = 'inli
   const { user } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
+  const { formatPrice, formatFrom, approx } = useCurrency();
   const { data, error, loading, reload } = useApi(() => gigsApi.get(gigId), [gigId]);
   const gig = data?.gig;
 
@@ -175,7 +177,7 @@ export function GigPanel({ gigId, onClose, linkFor, onSelectGig, variant = 'inli
                         <span className="package__name">{p.name}</span>
                         <span className="package__terms">{formatPackageTerms(p)}</span>
                       </span>
-                      <span className="package__price">{p.price ? formatMoney(p.price) : 'R —'}</span>
+                      <span className="package__price">{p.price ? formatPrice(p.price) : 'R —'}</span>
                     </label>
                   );
                 })}
@@ -207,7 +209,7 @@ export function GigPanel({ gigId, onClose, linkFor, onSelectGig, variant = 'inli
                         <>
                           <CoverImage src={g.coverUrl} alt="" category={g.category} className="more-card__cover" width={300} iconSize={24} />
                           <span className="more-card__title clamp-2">{g.title}</span>
-                          <span className="more-card__price">{formatFromPrice(g.fromPrice)}</span>
+                          <span className="more-card__price">{formatFrom(g.fromPrice)}</span>
                         </>
                       );
                       return linkFor ? (
@@ -232,7 +234,13 @@ export function GigPanel({ gigId, onClose, linkFor, onSelectGig, variant = 'inli
                 <p className="gig-panel__terms">
                   {selectedPkg?.name} · {formatPackageTerms(selectedPkg)}
                 </p>
-                <p className="gig-panel__price">{selectedPkg?.price ? formatMoney(selectedPkg.price) : 'R —'}</p>
+                {/* What gets charged, always in rand, with the converted figure beside it */}
+                <p className="gig-panel__price">
+                  {selectedPkg?.price ? formatMoney(selectedPkg.price) : 'R —'}
+                  {selectedPkg?.price && approx(selectedPkg.price) ? (
+                    <span className="price-approx">{approx(selectedPkg.price)}</span>
+                  ) : null}
+                </p>
               </div>
               {canBook ? (
                 <button type="button" className="btn btn--primary btn--lg" onClick={() => setModal('book')}>

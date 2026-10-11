@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CircleAlert, Lock, Timer } from 'lucide-react';
-import { homeFor, useAuth } from '../../context/AuthContext';
+import { landingFor, useAuth } from '../../context/AuthContext';
 import { AuthLayout } from '../../components/layout/AuthLayout';
 import { ClientShowcase } from '../../components/auth/AuthShowcase';
 import { Field, PasswordInput } from '../../components/ui/Field';
-import { safeRedirectPath, validateEmail } from '../../utils/validation';
+import { validateEmail } from '../../utils/validation';
 
 function useCountdown(until) {
   const [now, setNow] = useState(() => Date.now());
@@ -50,8 +50,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const user = await login(email.trim(), password);
-      const target = safeRedirectPath(params.get('next'));
-      navigate(target || homeFor(user), { replace: true });
+      navigate(landingFor(user, params.get('next')), { replace: true });
     } catch (err) {
       setPassword('');
       if (err.status === 429) {

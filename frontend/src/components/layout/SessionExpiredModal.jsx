@@ -11,7 +11,7 @@ export function SessionExpiredModal() {
 
   function logInAgain() {
     const next = encodeURIComponent(location.pathname + location.search);
-    logout();
+    logout({ keepPlace: true });
     navigate(`/login?next=${next}`, { replace: true });
   }
 

@@ -1,0 +1,29 @@
+{
+  "ranAt": "2026-10-10T09:03:18.117Z",
+  "results": [
+    {
+      "suite": "part1-auth",
+      "requests": 37,
+      "assertions": 56,
+      "failedAssertions": 0,
+      "failedRequests": 0,
+      "errors": 0
+    },
+    {
+      "suite": "admin-rbac-security",
+      "requests": 52,
+      "assertions": 105,
+      "failedAssertions": 0,
+      "failedRequests": 0,
+      "errors": 0
+    },
+    {
+      "suite": "rate-limiting",
+      "requests": 13,
+      "assertions": 21,
+      "failedAssertions": 0,
+      "failedRequests": 0,
+      "errors": 0
+    }
+  ]
+}

@@ -20,3 +20,7 @@
 tmp/
 temp/
 
+#reports
+reports/newman/*.json
+!reports/newman/summary.json
+reports/newman/*.xml

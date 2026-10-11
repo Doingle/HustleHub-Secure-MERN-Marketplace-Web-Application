@@ -46,7 +46,10 @@ async function loginUser(email, password) {
         throw new AppError('Your account has been suspended', 403);
     }
     const token = signToken(user);
-    return { token, user: { id: user.id, email: user.email, fullName: user.fullName, role: user.role } };
+    return {
+        token,
+        user: { id: user.id, email: user.email, fullName: user.fullName, role: user.role, preferredCurrency: userModel.toPublic(user).preferredCurrency },
+    };
 }
 
 module.exports = { registerUser, loginUser };

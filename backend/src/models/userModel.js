@@ -3,6 +3,7 @@
 //-----------------------------------------------------------
 
 const mongoose = require('mongoose');
+const { BASE_CURRENCY, CURRENCY_CODES } = require('../config/currencies');
 
 //-----------------------------------------------------------
 //roles used by RBAC, 'admin' accounts are never created through the public register endpoint (see scripts/seedAdmin.js)
@@ -20,6 +21,8 @@ const userSchema = new mongoose.Schema(
         passwordHash: { type: String, required: true, select: false },
         role: { type: String, enum: ROLES, default: 'client', required: true },
         status: { type: String, enum: STATUSES, default: 'active', required: true },
+        //display only: prices are always stored and charged in rand, this just picks the currency they are shown in
+        preferredCurrency: { type: String, enum: CURRENCY_CODES, default: BASE_CURRENCY },
     },
     { timestamps: true }
 );
@@ -67,6 +70,11 @@ function updateStatus(id, status) {
     return User.findByIdAndUpdate(id, { status }, { new: true, runValidators: true });
 }
 
+//String() for the same reason as findByEmail, runValidators re-checks the code against the enum
+function updatePreferredCurrency(id, currency) {
+    return User.findByIdAndUpdate(id, { preferredCurrency: String(currency) }, { returnDocument: 'after', runValidators: true });
+}
+
 //the only shape of a user that is ever sent to a client: no passwordHash, nothing internal
 function toPublic(user) {
     return {
@@ -75,8 +83,10 @@ function toPublic(user) {
         fullName: user.fullName,
         role: user.role,
         status: user.status,
+        //accounts created before this field existed have none stored
+        preferredCurrency: user.preferredCurrency || BASE_CURRENCY,
         createdAt: user.createdAt,
     };
 }
 
-module.exports = { User, ROLES, STATUSES, SELF_REGISTER_ROLES, findByEmail, findById, create, list, updateStatus, toPublic };
+module.exports = { User, ROLES, STATUSES, SELF_REGISTER_ROLES, findByEmail, findById, create, list, updateStatus, updatePreferredCurrency, toPublic };

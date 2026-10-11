@@ -87,6 +87,30 @@ describe('Display currency', () => {
     expect(within(dialog).getByRole('button', { name: /Confirm booking · R\s2\s400/ })).toBeInTheDocument();
   });
 
+  it('shows booking amounts and receipts in rand with the conversion under them', async () => {
+    await preferCurrency('EUR');
+    const { user, container } = renderApp('/bookings');
+
+    const amount = await waitFor(() => {
+      const cell = container.querySelector('td[data-label="Amount"]');
+      expect(cell).not.toBeNull();
+      return cell;
+    });
+    expect(amount).toHaveTextContent(/^R\s[\d\s]+≈ €[\d,.]+$/);
+
+    await user.click(screen.getAllByRole('button', { name: 'View receipt' })[0]);
+    const receipt = await screen.findByRole('dialog', { name: 'Receipt' });
+    expect(within(receipt).getByText(/^≈ €[\d,.]+ at today's rate$/)).toBeInTheDocument();
+  });
+
+  it('leaves booking amounts and receipts as plain rand when rand is chosen', async () => {
+    const { user, container } = renderApp('/bookings');
+    await user.click((await screen.findAllByRole('button', { name: 'View receipt' }))[0]);
+    await screen.findByRole('dialog', { name: 'Receipt' });
+
+    expect(container.ownerDocument.querySelector('.amount-approx')).toBeNull();
+  });
+
   it('falls back to rand when exchange rates are unavailable', async () => {
     vi.spyOn(currencyApi, 'rates').mockRejectedValue(new ApiError({ status: 503, message: 'Exchange rates are unavailable' }));
     await preferCurrency('USD');

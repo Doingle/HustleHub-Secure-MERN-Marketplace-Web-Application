@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { bookingsApi } from '../../api';
-import { useCurrency } from '../../context/CurrencyContext';
 import { useApi } from '../../hooks/useApi';
-import { formatDate, formatMoney, formatMonthYear } from '../../utils/format';
+import { formatDate, formatMonthYear } from '../../utils/format';
 import { ReceiptModal } from '../../components/gigs/ReceiptModal';
+import { Amount } from '../../components/ui/Amount';
 import { CoverImage } from '../../components/ui/CoverImage';
 import { LoadingBlock, ServerErrorState } from '../../components/ui/States';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -16,18 +16,6 @@ const FILTERS = [
   { value: 'completed', label: 'Completed', match: (b) => b.status === 'completed' },
   { value: 'cancelled', label: 'Cancelled', match: (b) => b.status === 'cancelled' },
 ];
-
-/** Income is paid out in rand, so rand stays first with the display-currency figure under it. */
-function Amount({ value }) {
-  const { approx } = useCurrency();
-  const converted = approx(value);
-  return (
-    <>
-      {formatMoney(value)}
-      {converted ? <span className="amount-approx">{converted}</span> : null}
-    </>
-  );
-}
 
 function Stat({ label, value }) {
   return (

@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { CircleCheck } from 'lucide-react';
-import { endSentence, formatDate, formatDateTime, formatMoney } from '../../utils/format';
+import { endSentence, formatDate, formatDateTime } from '../../utils/format';
+import { Amount } from '../ui/Amount';
 import { CoverImage } from '../ui/CoverImage';
 import { Modal, ModalClose } from '../ui/Modal';
 import { StatusBadge } from '../ui/StatusBadge';
@@ -44,7 +45,10 @@ export function Receipt({ booking, showStatus }) {
       </div>
       <div className="receipt__row receipt__row--total">
         <dt>Amount</dt>
-        <dd>{formatMoney(t?.amount ?? booking.price)}</dd>
+        <dd>
+          {/* A receipt is a past record, so say the conversion uses today's rate, not the rate on the day */}
+          <Amount value={t?.amount ?? booking.price} note="at today's rate" />
+        </dd>
       </div>
     </dl>
   );

@@ -588,6 +588,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.receipt__row--total .amount-approx {
+  margin-top: 6px;
+}
+
 .report-reasons {
   display: flex;
   flex-direction: column;

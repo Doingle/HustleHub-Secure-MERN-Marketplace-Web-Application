@@ -48,6 +48,15 @@ app.get("/api/health", (req, res) => {
     res.status(200).json({ message: "HustleHub+ API running", status: "ok" });
 });
 
+//-----------------------------
+//display currency: exchange rates (fetched server side, the API key never reaches the browser) and the user's preference
+const currencyRoutes = require('./routes/currencyRoutes');
+app.use('/api/currency', currencyRoutes);
+
+app.get("/api/health", (req, res) => {
+    res.status(200).json({ message: "HustleHub+ API running", status: "ok" });
+});
+
 //-----------------------------------------------------------
 //error handling middleware
 const { notFoundHandler, errorHandler } = require('./middleware/errorMiddleware');

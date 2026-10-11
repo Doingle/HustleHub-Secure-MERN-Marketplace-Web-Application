@@ -29,9 +29,5 @@ export const authApi = {
     const res = await request('/auth/me');
     return { ...res, user: normalizeUser(res.user) };
   },
-
-  forgotPassword(email) {
-    return request('/auth/forgot-password', { method: 'POST', body: { email }, auth: false });
-  },
 };
 

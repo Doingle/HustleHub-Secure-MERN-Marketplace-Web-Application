@@ -12,7 +12,6 @@ import { ConfirmDialog } from '../../components/ui/Modal';
 import { LoadingBlock, ServerErrorState } from '../../components/ui/States';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Tabs } from '../../components/ui/Tabs';
-import { EditProfileModal } from './EditProfileModal';
 
 const TABS = [
   { value: 'all', label: 'All', match: () => true },
@@ -20,16 +19,14 @@ const TABS = [
   { value: 'draft', label: 'Drafts', match: (g) => g.status === 'draft' },
 ];
 
-export function ProfileHeader({ user, children }) {
-  const caption = [user.headline, user.city].filter(Boolean).join(' · ');
+function ProfileHeader({ user }) {
   return (
     <div className="profile-head">
       <Avatar name={user.displayName} tone={user.tone} size={92} className="profile-head__avatar" />
       <div className="profile-head__text">
         <h1 className="page-title">{user.displayName}</h1>
-        <p className="subtitle">{caption || 'Add a headline and city so clients know what you do.'}</p>
+        <p className="subtitle">Manage your gigs and see who’s booked them.</p>
       </div>
-      {children ? <div className="btn-row profile-head__actions">{children}</div> : null}
     </div>
   );
 }
@@ -111,7 +108,6 @@ export default function MyGigsPage() {
   const { data, error, loading, reload, setData } = useApi(() => gigsApi.mine(), []);
   const [tab, setTab] = useState('all');
   const [deleting, setDeleting] = useState(null);
-  const [editingProfile, setEditingProfile] = useState(false);
 
   // Live gigs first, then drafts, then removed — newest first within each group.
   const STATUS_ORDER = { live: 0, draft: 1, removed: 2 };
@@ -134,14 +130,7 @@ export default function MyGigsPage() {
 
   return (
     <div className="page">
-      <ProfileHeader user={user}>
-        <button type="button" className="btn btn--secondary" onClick={() => setEditingProfile(true)}>
-          Edit profile
-        </button>
-        <Link to={`/freelancers/${user.id}`} className="btn btn--secondary">
-          View public profile
-        </Link>
-      </ProfileHeader>
+      <ProfileHeader user={user} />
 
       <hr className="divider page__rule" />
 
@@ -203,7 +192,6 @@ export default function MyGigsPage() {
           </p>
         </ConfirmDialog>
       ) : null}
-      {editingProfile ? <EditProfileModal onClose={() => setEditingProfile(false)} /> : null}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { config } from '../config';
 import { CATEGORIES, getCategory } from '../constants/categories';
 import { BASE_CURRENCY, isSupportedCurrency } from '../constants/currencies';
-import { displayName, formatMonthYear, formatPackageTerms, formatMoney, formatDate } from '../utils/format';
+import { displayName, formatMonthYear } from '../utils/format';
 import {
   LIMITS,
   normalisePhone,
@@ -144,8 +144,6 @@ function publicUser(u) {
     id: u.id,
     displayName: displayName(u.fullName),
     role: u.role,
-    headline: u.headline,
-    city: u.city,
     tone: u.tone ?? null,
   };
 }
@@ -381,10 +379,7 @@ on('POST', '/auth/register', async ({ db, body }) => {
     email,
     role: accountType,
     status: 'active',
-    headline: '',
-    city: '',
     joinedAt: new Date().toISOString(),
-    notificationsSeenAt: new Date().toISOString(),
     salt,
     passwordHash: await hashPassword(password, salt),
   };
@@ -420,17 +415,13 @@ on('POST', '/auth/login', async ({ db, body }) => {
 
 on('GET', '/auth/me', ({ me }) => reply(200, { user: selfUser(me) }));
 
-on('POST', '/auth/forgot-password', () =>
-  reply(202, { message: "If an account exists for that email, we've sent a link to reset the password." }),
-{ auth: false });
-
 // ---------------------------------------------------------------------------
 // Gigs
 // ---------------------------------------------------------------------------
 function matchesQuery(db, g, q) {
   if (!q) return true;
   const owner = userById(db, g.ownerId);
-  const haystack = [g.title, getCategory(g.category).label, g.tags.join(' '), owner.fullName, owner.headline, g.description]
+  const haystack = [g.title, getCategory(g.category).label, g.tags.join(' '), owner.fullName, g.description]
     .join(' ')
     .toLowerCase();
   return q
@@ -643,84 +634,6 @@ on('GET', '/bookings/received', ({ db, me }) => {
     },
   });
 }, { roles: ['freelancer'] });
-
-// ---------------------------------------------------------------------------
-// Profiles & notifications
-// ---------------------------------------------------------------------------
-on('GET', '/users/:id', ({ db, me, params }) => {
-  const u = userById(db, params.id);
-  const visible = u && u.role === 'freelancer' && (u.status === 'active' || me.role === 'admin' || me.id === u.id);
-  if (!visible) throw new HttpError(404, "We couldn't find that profile.");
-  const gigs = db.gigs
-    .filter((g) => g.ownerId === u.id && g.status === 'live')
-    .sort(byNewest('createdAt'))
-    .map((g) => gigSummary(db, g));
-  return reply(200, { user: { ...publicUser(u), joinedAt: u.joinedAt }, gigs });
-});
-
-on('PATCH', '/users/me', ({ me, body }) => {
-  const errors = [];
-  const fullName = typeof body.fullName === 'string' ? body.fullName.trim() : '';
-  if (fullName.length < LIMITS.nameMin || fullName.length > LIMITS.nameMax || /[<>]/.test(fullName)) {
-    errors.push(issue('fullName', `Use ${LIMITS.nameMin} to ${LIMITS.nameMax} letters.`));
-  }
-  const headline = typeof body.headline === 'string' ? body.headline.trim() : '';
-  const headlineErr = validateSafeText(headline, { label: 'headline', max: 40, required: false });
-  if (headlineErr) errors.push(issue('headline', headlineErr));
-  const city = typeof body.city === 'string' ? body.city.trim() : '';
-  const cityErr = validateSafeText(city, { label: 'city', max: 40, required: false });
-  if (cityErr) errors.push(issue('city', cityErr));
-  if (errors.length) throw invalid(errors);
-
-  Object.assign(me, { fullName, headline, city });
-  return reply(200, { user: selfUser(me) });
-});
-
-on('GET', '/notifications', ({ db, me }) => {
-  let items = [];
-  if (me.role === 'freelancer') {
-    items = db.bookings
-      .filter((b) => b.freelancerId === me.id)
-      .map((b) => {
-        const client = userById(db, b.clientId);
-        return {
-          id: `ntf_${b.id}`,
-          kind: 'booking.new',
-          createdAt: b.createdAt,
-          actor: publicUser(client),
-          label: 'New booking',
-          text: `${displayName(client.fullName)} booked your ${b.packageName} package`,
-          meta: `${formatMoney(b.price / 100)} · starts ${formatDate(b.startDate)}`,
-          href: '/freelancer/income',
-        };
-      });
-  } else if (me.role === 'client') {
-    items = db.bookings
-      .filter((b) => b.clientId === me.id)
-      .map((b) => {
-        const freelancer = userById(db, b.freelancerId);
-        return {
-          id: `ntf_${b.id}`,
-          kind: 'booking.confirmed',
-          createdAt: b.createdAt,
-          actor: publicUser(freelancer),
-          label: 'Booking placed',
-          text: `${b.gigTitle} with ${displayName(freelancer.fullName)}`,
-          meta: `${b.packageName} · ${formatPackageTerms(b)}`,
-          href: '/bookings',
-        };
-      });
-  }
-  items.sort(byNewest('createdAt'));
-  const seen = new Date(me.notificationsSeenAt || 0);
-  const notifications = items.slice(0, 8).map((n) => ({ ...n, unread: new Date(n.createdAt) > seen }));
-  return reply(200, { notifications, unread: notifications.filter((n) => n.unread).length });
-}, { roles: ['client', 'freelancer'] });
-
-on('POST', '/notifications/read', ({ me }) => {
-  me.notificationsSeenAt = new Date().toISOString();
-  return reply(200, { ok: true });
-}, { roles: ['client', 'freelancer'] });
 
 // ---------------------------------------------------------------------------
 // Display currency

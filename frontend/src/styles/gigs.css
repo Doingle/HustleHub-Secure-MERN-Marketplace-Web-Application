@@ -260,16 +260,6 @@
   font-weight: 700;
 }
 
-.gig-panel__city {
-  color: var(--text);
-}
-
-.gig-panel__profile {
-  margin-left: auto;
-  white-space: nowrap;
-  font-size: 15px;
-}
-
 .gig-panel__section {
   padding: 20px 0;
 }

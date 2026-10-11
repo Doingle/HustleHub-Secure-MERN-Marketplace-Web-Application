@@ -4,7 +4,6 @@ import { Plus, Search } from 'lucide-react';
 import { homeFor, useAuth } from '../../context/AuthContext';
 import { Logo } from '../ui/Logo';
 import { NAV, CREATE_GIG } from './navigation';
-import { NotificationsMenu } from './NotificationsMenu';
 import { UserMenu } from './UserMenu';
 
 export function SearchBox({ className = '', id = 'site-search' }) {
@@ -95,7 +94,6 @@ export function AppHeader() {
               {CREATE_GIG.label}
             </Link>
           ) : null}
-          <NotificationsMenu />
           <UserMenu />
         </div>
       </div>

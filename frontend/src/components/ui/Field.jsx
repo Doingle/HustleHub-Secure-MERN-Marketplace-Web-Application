@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CircleAlert, Eye, EyeOff } from 'lucide-react';
 import { groupDigits } from '../../utils/format';
 
-export function Field({ id, label, labelExtra, action, hint, error, count, max, className = '', children }) {
+export function Field({ id, label, labelExtra, hint, error, count, max, className = '', children }) {
   const errorId = error ? `${id}-error` : undefined;
   const hintId = hint && !error ? `${id}-hint` : undefined;
   const a11y = {
@@ -20,7 +20,6 @@ export function Field({ id, label, labelExtra, action, hint, error, count, max, 
             {label}
             {labelExtra ? <span className="field__label-extra"> {labelExtra}</span> : null}
           </label>
-          {action}
         </div>
       ) : null}
       {typeof children === 'function' ? children(a11y) : children}

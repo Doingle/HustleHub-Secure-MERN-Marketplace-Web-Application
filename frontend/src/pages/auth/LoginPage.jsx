@@ -78,8 +78,7 @@ export default function LoginPage() {
             <div>
               <span className="alert__title">Too many attempts</span>
               <span className="alert__body">
-                For your security, logging in is paused. Try again in <strong className="tabular">{mmss(remaining)}</strong>, or
-                reset your password.
+                For your security, logging in is paused. Try again in <strong className="tabular">{mmss(remaining)}</strong>.
               </span>
             </div>
           </div>
@@ -106,16 +105,7 @@ export default function LoginPage() {
           )}
         </Field>
 
-        <Field
-          id="login-password"
-          label="Password"
-          error={errors.password}
-          action={
-            <Link to="/forgot-password" className="link auth__forgot">
-              Forgot password?
-            </Link>
-          }
-        >
+        <Field id="login-password" label="Password" error={errors.password}>
           {(a11y) => <PasswordInput {...a11y} value={password} maxLength={72} onChange={(e) => setPassword(e.target.value)} />}
         </Field>
 
@@ -123,12 +113,6 @@ export default function LoginPage() {
           {submitting ? <span className="spinner" aria-hidden="true" /> : null}
           {locked ? 'Log in (paused)' : submitting ? 'Logging in…' : 'Log in'}
         </button>
-
-        {locked ? (
-          <Link to="/forgot-password" className="link auth__reset">
-            Reset password
-          </Link>
-        ) : null}
       </form>
 
       <p className="auth__secure">

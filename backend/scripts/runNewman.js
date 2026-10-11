@@ -57,17 +57,20 @@ const ADMIN_PASSWORD = `Aa1!${crypto.randomBytes(12).toString('base64url')}`;
 const TEST_JWT_SECRET = crypto.randomBytes(32).toString('hex');
 
 //the functional suites make dozens of registrations, gigs, bookings and reports from one IP, so every limiter is opened wide for them
+//the admin collections log in with a password only, so required admin 2FA is switched off for the suites (spec 06 tests it separately)
 const RELAXED = {
     RATE_LIMIT_REGISTER_MAX: '1000',
     RATE_LIMIT_LOGIN_MAX: '1000',
+    RATE_LIMIT_2FA_MAX: '1000',
     RATE_LIMIT_BOOKING_MAX: '1000',
     RATE_LIMIT_REPORT_MAX: '1000',
     RATE_LIMIT_GIG_WRITE_MAX: '1000',
     RATE_LIMIT_BOOKING_UPDATE_MAX: '1000',
     RATE_LIMIT_CURRENCY_MAX: '1000',
     RATE_LIMIT_CURRENCY_PREF_MAX: '1000',
+    TWO_FACTOR_REQUIRED_ROLES: '',
 };
-const STRICT = { RATE_LIMIT_REGISTER_MAX: '3', RATE_LIMIT_LOGIN_MAX: '3', RATE_LIMIT_CURRENCY_MAX: '3', RATE_LIMIT_CURRENCY_PREF_MAX: '3' };
+const STRICT = { RATE_LIMIT_REGISTER_MAX: '3', RATE_LIMIT_LOGIN_MAX: '3', RATE_LIMIT_CURRENCY_MAX: '3', RATE_LIMIT_CURRENCY_PREF_MAX: '3', TWO_FACTOR_REQUIRED_ROLES: '' };
 
 const SUITES = [
     { name: 'part1-auth', collection: 'HustleHub.postman_collection.json', environment: 'HustleHub.postman_environment.json', limits: RELAXED },

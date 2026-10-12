@@ -175,6 +175,8 @@ function runCollection(suite) {
                     { key: 'adminEmail', value: ADMIN_EMAIL },
                     { key: 'adminPassword', value: ADMIN_PASSWORD },
                     { key: 'currencyLive', value: String(CURRENCY_LIVE) },
+                    //the throwaway secret of the test server, so the collection can sign tokens that differ from a real one only in their claims
+                    { key: 'jwtSecret', value: TEST_JWT_SECRET },
                 ],
                 insecure: true,
                 reporters,

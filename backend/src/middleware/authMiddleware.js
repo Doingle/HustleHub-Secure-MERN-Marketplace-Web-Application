@@ -2,24 +2,48 @@
 //authMiddleware.js
 //-----------------------------------------------------------
 
-const { verifyToken } = require('../utils/jwt');
+const { verifyToken, verifyPendingToken, isPendingPayload } = require('../utils/jwt');
 const userModel = require('../models/userModel');
 const { AppError } = require('./errorMiddleware');
 
 const OBJECT_ID = /^[a-f\d]{24}$/i;
 
 //-----------------------------------------------------------
+//the bearer token from the Authorization header, or null
+function readBearerToken(req) {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        return null;
+    }
+    return authHeader.split(' ')[1];
+}
+
+//loads the account a verified token points at. refuses a missing or suspended one
+async function loadActiveUser(id) {
+    const user = await userModel.findById(id);
+
+    if (!user) {
+        throw new AppError('Unauthorized or invalid token', 401);
+    }
+    if (user.status === 'suspended') {
+        throw new AppError('Your account has been suspended', 403);
+    }
+    return user;
+}
+
+//-----------------------------------------------------------
 //authentication: who are you?
 //1. the JWT signature and expiry are checked first, so a forged or garbage token is rejected WITHOUT touching the database
-//2. the user is then loaded fresh from the database, so the role and status used for the rest of the request are the CURRENT ones,
+//2. a token issued for an unfinished step (such as the 2FA code still to come) is refused: only a full session token gets in
+//3. the user is then loaded fresh from the database, so the role and status used for the rest of the request are the CURRENT ones,
 //   not whatever was true when the token was issued. A suspended, deleted or demoted account is locked out immediately.
 //req.user = { id, email, fullName, role, status, createdAt }
 async function requireAuth(req, res, next) {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    const token = readBearerToken(req);
+    if (!token) {
         return next(new AppError('Unauthorized action no token provided', 401));
     }
-    const token = authHeader.split(' ')[1];
 
     let payload;
     try {
@@ -27,23 +51,53 @@ async function requireAuth(req, res, next) {
     } catch (err) {
         return next(new AppError('Unauthorized or invalid token', 401));
     }
-    if (!payload || !OBJECT_ID.test(String(payload.id))) {
+    if (!payload || typeof payload !== 'object' || !OBJECT_ID.test(String(payload.id))) {
+        return next(new AppError('Unauthorized or invalid token', 401));
+    }
+
+    //a password only (or otherwise half finished) login must never work as a session
+    if (isPendingPayload(payload)) {
         return next(new AppError('Unauthorized or invalid token', 401));
     }
 
     try {
-        const user = await userModel.findById(payload.id);
-        if (!user) {
-            return next(new AppError('Unauthorized or invalid token', 401));
-        }
-        if (user.status === 'suspended') {
-            return next(new AppError('Your account has been suspended', 403));
-        }
+        const user = await loadActiveUser(payload.id);
         req.user = userModel.toPublic(user);
         next();
     } catch (err) {
         next(err);
     }
+}
+
+//-----------------------------------------------------------
+//for the one route that finishes a step (for example POST /api/auth/2fa/verify): accepts ONLY a pending token issued for that purpose
+//a session token is refused here too, and req.user is never set, so nothing downstream can mistake the caller for a signed in user.
+//usage: router.post('/2fa/verify', requirePendingAuth('2fa'), twoFactorLimiter, verify)   then read req.pendingUser
+function requirePendingAuth(purpose) {
+    return async (req, res, next) => {
+        const token = readBearerToken(req);
+        if (!token) {
+            return next(new AppError('Unauthorized action no token provided', 401));
+        }
+
+        let payload;
+        try {
+            payload = verifyPendingToken(token, purpose);
+        } catch (err) {
+            return next(new AppError('Unauthorized or invalid token', 401));
+        }
+        if (!OBJECT_ID.test(String(payload.id))) {
+            return next(new AppError('Unauthorized or invalid token', 401));
+        }
+
+        try {
+            const user = await loadActiveUser(payload.id);
+            req.pendingUser = userModel.toPublic(user);
+            next();
+        } catch (err) {
+            next(err);
+        }
+    };
 }
 
 //-----------------------------------------------------------
@@ -61,4 +115,4 @@ function requireRole(...allowedRoles) {
     };
 }
 
-module.exports = { requireAuth, requireRole };
+module.exports = { requireAuth, requirePendingAuth, requireRole };

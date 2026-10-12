@@ -17,19 +17,6 @@ import App from './App';
 import { AuthProvider } from './context/AuthContext';
 import { CurrencyProvider } from './context/CurrencyContext';
 import { ToastProvider } from './context/ToastContext';
-import { config } from './config';
-
-if (config.useMocks && import.meta.env.DEV) 
-{
-  import('./mocks/seed').then(({ DEMO_ACCOUNTS }) => {
-    console.info(
-      '%cHustleHub+ is running on the mock API (VITE_USE_MOCKS=true).',
-      'font-weight:bold',
-      '\nDemo accounts — the shared password is DEMO_PASSWORD in src/mocks/seed.js:',
-      DEMO_ACCOUNTS.map((a) => `\n  ${a.role.padEnd(10)} ${a.email}`).join(''),
-    );
-  });
-}
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

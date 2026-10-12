@@ -66,7 +66,6 @@ describe('API modules against the real backend (amounts in cents)', () => {
 
   async function withBackend(body) {
     vi.resetModules();
-    vi.stubEnv('VITE_USE_MOCKS', 'false');
     const fetchMock = vi.fn(async () => new Response(JSON.stringify(body), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
     return { api: await import('./index'), fetchMock };

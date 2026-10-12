@@ -1,9 +1,20 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
 import { tokenStore } from '../../api';
-import { DEMO, loginAs, renderApp } from '../../test/renderApp';
+import { TEST_USERS, loginAs, loginReply, renderApp, stubApi } from '../../test/renderApp';
 
-afterEach(() => tokenStore.clear());
+const NO_GIGS = { gigs: [], total: 0, page: 1, pageSize: 16, hasMore: false };
+
+async function logIn(user, role) {
+  await user.type(await screen.findByLabelText('Email'), TEST_USERS[role].email);
+  await user.type(screen.getByLabelText('Password'), 'a-test-password');
+  await user.click(screen.getByRole('button', { name: 'Log in' }));
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  tokenStore.clear();
+});
 
 describe('LoginPage', () => {
   it('renders the login form', () => {
@@ -15,6 +26,7 @@ describe('LoginPage', () => {
   });
 
   it('flags an incomplete email address before calling the API', async () => {
+    const calls = stubApi();
     const { user } = renderApp('/login');
     await user.type(screen.getByLabelText('Email'), 'nomsa@');
     await user.type(screen.getByLabelText('Password'), 'anything');
@@ -22,13 +34,13 @@ describe('LoginPage', () => {
 
     expect(await screen.findByText('Enter a full email address, like name@example.com')).toBeInTheDocument();
     expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true');
+    expect(calls).toHaveLength(0);
   });
 
   it('shows the same generic message for a wrong password', async () => {
+    stubApi({ 'POST /auth/login': [401, { error: 'Wrong email or password' }] });
     const { user } = renderApp('/login');
-    await user.type(screen.getByLabelText('Email'), DEMO.client);
-    await user.type(screen.getByLabelText('Password'), 'not-the-password');
-    await user.click(screen.getByRole('button', { name: 'Log in' }));
+    await logIn(user, 'client');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Email or password is incorrect');
     // The password field is cleared after a failed attempt
@@ -44,34 +56,33 @@ describe('LoginPage', () => {
   });
 
   it('logs a client in and sends them to Explore', async () => {
+    stubApi({ 'POST /auth/login': loginReply('client'), 'GET /gigs': NO_GIGS });
     const { user } = renderApp('/login');
-    await user.type(screen.getByLabelText('Email'), DEMO.client);
-    await user.type(screen.getByLabelText('Password'), DEMO.password);
-    await user.click(screen.getByRole('button', { name: 'Log in' }));
+    await logIn(user, 'client');
 
     expect(await screen.findByRole('heading', { name: 'Explore gigs' })).toBeInTheDocument();
+    expect(tokenStore.getToken()).toBe(loginReply('client').token);
   });
 
   it("ignores a return path that belongs to another role's pages", async () => {
+    stubApi({ 'POST /auth/login': loginReply('client'), 'GET /gigs': NO_GIGS });
     const { user } = renderApp(`/login?next=${encodeURIComponent('/freelancer/gigs')}`);
-    await user.type(screen.getByLabelText('Email'), DEMO.client);
-    await user.type(screen.getByLabelText('Password'), DEMO.password);
-    await user.click(screen.getByRole('button', { name: 'Log in' }));
+    await logIn(user, 'client');
 
     expect(await screen.findByRole('heading', { name: 'Explore gigs' })).toBeInTheDocument();
     expect(screen.queryByText(/This page is for/)).not.toBeInTheDocument();
   });
 
   it('logging out and back in as a different role lands on that role’s home page', async () => {
-    await loginAs('freelancer');
+    stubApi({ 'POST /auth/login': loginReply('client'), 'GET /gigs': NO_GIGS });
+    loginAs('freelancer');
     const { user, container } = renderApp('/freelancer/income');
-    await screen.findByRole('heading', { level: 1 });
+    await waitFor(() => expect(container.querySelector('.user-pill')).not.toBeNull());
     await user.click(container.querySelector('.user-pill'));
     await user.click(await screen.findByRole('menuitem', { name: 'Log out' }));
+    expect(tokenStore.getToken()).toBeNull();
 
-    await user.type(await screen.findByLabelText('Email'), DEMO.client);
-    await user.type(screen.getByLabelText('Password'), DEMO.password);
-    await user.click(screen.getByRole('button', { name: 'Log in' }));
+    await logIn(user, 'client');
 
     expect(await screen.findByRole('heading', { name: 'Explore gigs' })).toBeInTheDocument();
     expect(screen.queryByText(/This page is for/)).not.toBeInTheDocument();

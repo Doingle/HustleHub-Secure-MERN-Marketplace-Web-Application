@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import { tokenStore } from '../../api';
-import { getDb, resetDb } from '../../mocks/db';
-import { loginAs, renderApp } from '../../test/renderApp';
+import { loginAs, renderApp, stubApi } from '../../test/renderApp';
 
 const TITLE = 'Wedding photo editing';
 
@@ -27,17 +26,20 @@ class FakeImage {
   }
 }
 
-const savedGig = async () => (await getDb()).gigs.find((g) => g.title === TITLE);
+let calls;
+
+/** The gig the editor sent to POST /gigs, exactly as the server would receive it (prices in cents). */
+const sentGig = () => calls.find((c) => c.method === 'POST' && c.path === '/gigs')?.body;
 
 async function startGig(user) {
   await user.type(await screen.findByLabelText('Gig title'), TITLE);
   await user.selectOptions(screen.getByLabelText('Category'), 'design');
 }
 
-beforeEach(async () => {
+beforeEach(() => {
   vi.stubGlobal('Image', FakeImage);
-  await resetDb();
-  await loginAs('freelancer');
+  calls = stubApi({ 'POST /gigs': ({ body }) => [201, { gig: { id: 'gig-1', ...body } }] });
+  loginAs('freelancer');
 });
 
 afterEach(() => {
@@ -55,7 +57,7 @@ describe('GigEditorPage cover image link', () => {
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(await screen.findByText('Draft saved.')).toBeInTheDocument();
-    const gig = await savedGig();
+    const gig = sentGig();
     expect(gig.images[0].src).toBe('https://images.example.com/wedding.jpg');
     expect(gig.coverRatio).toBe(0.8);
   });
@@ -76,7 +78,7 @@ describe('GigEditorPage cover image link', () => {
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(await screen.findByText(/couldn’t load an image from that link/)).toBeInTheDocument();
-    expect(await savedGig()).toBeUndefined();
+    expect(sentGig()).toBeUndefined();
   });
 });
 
@@ -96,7 +98,7 @@ describe('GigEditorPage packages', () => {
 
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(await screen.findByText('Draft saved.')).toBeInTheDocument();
-    const gig = await savedGig();
+    const gig = sentGig();
     expect(gig.packages.map((p) => [p.id, p.price])).toEqual([
       ['basic', 85000],
       ['standard', 150000],

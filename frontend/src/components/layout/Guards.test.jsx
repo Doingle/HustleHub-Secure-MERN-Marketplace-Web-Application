@@ -5,13 +5,14 @@ import { loginAs, renderApp } from '../../test/renderApp';
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   tokenStore.clear();
 });
 
 describe('idle timeout', () => {
   it('ends the session after 15 idle minutes, including on the gig editor', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    await loginAs('freelancer');
+    loginAs('freelancer');
     renderApp('/freelancer/gigs/new');
     expect(await screen.findByRole('heading', { name: 'Create a gig' })).toBeInTheDocument();
 

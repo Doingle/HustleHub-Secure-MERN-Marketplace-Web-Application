@@ -1,8 +1,15 @@
+//-----------------------------------------------------------
+//GigDrawer.jsx
+//-----------------------------------------------------------
+
 import { useState } from 'react';
 import { Modal } from '../ui/Modal';
 import { GigPanel } from './GigPanel';
 
-export function GigDrawer({ gigId, onClose, linkFor }) {
+// ----------------------------------------------------------------//
+// Slide-in drawer that shows a gig's details over the current page.
+export function GigDrawer({ gigId, onClose, linkFor })
+{
   const [localId, setLocalId] = useState(null);
   const current = linkFor ? gigId : localId || gigId;
 
@@ -19,3 +26,5 @@ export function GigDrawer({ gigId, onClose, linkFor }) {
     </Modal>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

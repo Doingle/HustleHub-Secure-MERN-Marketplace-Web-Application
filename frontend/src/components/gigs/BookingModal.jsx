@@ -1,3 +1,7 @@
+//-----------------------------------------------------------
+//BookingModal.jsx
+//-----------------------------------------------------------
+
 import { useId, useState } from 'react';
 import { CircleAlert, Info } from 'lucide-react';
 import { bookingsApi } from '../../api';
@@ -9,7 +13,10 @@ import { CoverImage } from '../ui/CoverImage';
 import { Field } from '../ui/Field';
 import { Modal, ModalClose } from '../ui/Modal';
 
-export function BookingModal({ gig, pkg, onClose, onBooked }) {
+// ----------------------------------------------------------------//
+// Dialog where a client confirms a booking: start date, phone number, project brief and the simulated payment.
+export function BookingModal({ gig, pkg, onClose, onBooked })
+{
   const titleId = useId();
   const toast = useToast();
   const { approx } = useCurrency();
@@ -22,13 +29,18 @@ export function BookingModal({ gig, pkg, onClose, onBooked }) {
   const [submitting, setSubmitting] = useState(false);
   const freelancer = gig.owner.displayName;
 
-  const set = (key) => (e) => {
+  const set = (key) => (e) =>
+  {
     setForm((f) => ({ ...f, [key]: e.target.value }));
-    if (errors[key]) setErrors((errs) => ({ ...errs, [key]: null }));
+
+    if (errors[key])
+      setErrors((errs) => ({ ...errs, [key]: null }));
   };
 
-  function validate() {
+  function validate()
+  {
     const brief = stripHtml(form.brief).trim();
+
     return {
       startDate:
         !form.startDate || form.startDate < minDate || form.startDate > maxDate
@@ -44,39 +56,60 @@ export function BookingModal({ gig, pkg, onClose, onBooked }) {
     };
   }
 
-  async function onSubmit(e) {
+  async function onSubmit(e)
+  {
     e.preventDefault();
-    if (submitting) return;
+
+    if (submitting)
+      return;
+
     const next = validate();
     setErrors(next);
     setFormError('');
     const first = Object.keys(next).find((k) => next[k]);
-    if (first) {
+
+    if (first)
+    {
       document.getElementById(`book-${first}`)?.focus();
       return;
     }
 
     setSubmitting(true);
-    try {
-      const { booking } = await bookingsApi.create({
+
+    try
+    {
+      const { booking } = await bookingsApi.create(
+      {
         gigId: gig.id,
         packageId: pkg.id,
         startDate: form.startDate,
         phone: form.phone.trim(),
         brief: stripHtml(form.brief).trim(),
       });
+
       onBooked(booking);
-    } catch (err) {
-      if (err.status === 429) {
+    }
+    catch (err)
+    {
+      if (err.status === 429)
+      {
         toast.show("You're booking too quickly. Wait a minute, then try again.", { tone: 'error', duration: 7000 });
-      } else if (err.status === 400) {
+      }
+      else if (err.status === 400)
+      {
         const apiErrors = fieldErrorsFromApi(err);
         setErrors(apiErrors);
-        if (apiErrors.packageId) setFormError(apiErrors.packageId);
-      } else {
+
+        if (apiErrors.packageId)
+          setFormError(apiErrors.packageId);
+      }
+      else
+      {
         setFormError(err.message);
       }
-    } finally {
+    }
+    finally
+    {
       setSubmitting(false);
     }
   }
@@ -178,3 +211,5 @@ export function BookingModal({ gig, pkg, onClose, onBooked }) {
     </Modal>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

@@ -1,7 +1,13 @@
+//-----------------------------------------------------------
+//navigation.js
+//-----------------------------------------------------------
+
 import { CalendarCheck, Compass, LayoutGrid, Plus, Receipt, Users, Wallet } from 'lucide-react';
 
+/**=========================================================================**/
 // Main navigation per role, as drawn in the designs.
-export const NAV = {
+export const NAV =
+{
   client: [
     { to: '/explore', label: 'Explore', icon: Compass },
     { to: '/bookings', label: 'My bookings', icon: CalendarCheck },
@@ -18,3 +24,5 @@ export const NAV = {
 };
 
 export const CREATE_GIG = { to: '/freelancer/gigs/new', label: 'Create gig', icon: Plus };
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

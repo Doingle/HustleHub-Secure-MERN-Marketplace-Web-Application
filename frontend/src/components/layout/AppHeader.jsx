@@ -1,3 +1,7 @@
+//-----------------------------------------------------------
+//AppHeader.jsx
+//-----------------------------------------------------------
+
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Search } from 'lucide-react';
@@ -6,7 +10,11 @@ import { Logo } from '../ui/Logo';
 import { NAV, CREATE_GIG } from './navigation';
 import { UserMenu } from './UserMenu';
 
-export function SearchBox({ className = '', id = 'site-search' }) {
+// ----------------------------------------------------------------//
+// Search box in the header. On Explore the feed filters as you type; from any other page, submitting opens Explore
+// with the search.
+export function SearchBox({ className = '', id = 'site-search' })
+{
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
@@ -16,28 +24,38 @@ export function SearchBox({ className = '', id = 'site-search' }) {
   const debounce = useRef();
 
   // Keep the box in sync when the URL changes (e.g. "Clear search").
-  useEffect(() => {
+  useEffect(() =>
+  {
     setValue(urlQuery);
   }, [urlQuery]);
 
-  function go(next, replace) {
+  function go(next, replace)
+  {
     const qs = new URLSearchParams(onExplore ? params : undefined);
-    if (next.trim()) qs.set('q', next.trim());
-    else qs.delete('q');
+
+    if (next.trim())
+      qs.set('q', next.trim());
+    else
+      qs.delete('q');
+
     qs.delete('gig');
     navigate({ pathname: '/explore', search: qs.toString() ? `?${qs}` : '' }, { replace });
   }
 
-  function onChange(e) {
+  function onChange(e)
+  {
     const next = e.target.value.slice(0, 80);
     setValue(next);
-    if (onExplore) {
+
+    if (onExplore)
+    {
       clearTimeout(debounce.current);
       debounce.current = setTimeout(() => go(next, true), 300);
     }
   }
 
-  function onSubmit(e) {
+  function onSubmit(e)
+  {
     e.preventDefault();
     clearTimeout(debounce.current);
     go(value, false);
@@ -63,7 +81,12 @@ export function SearchBox({ className = '', id = 'site-search' }) {
   );
 }
 
-export function AppHeader() {
+
+
+// ----------------------------------------------------------------//
+// Top bar on every logged-in page: logo, navigation for the user's role, search and the user menu.
+export function AppHeader()
+{
   const { user } = useAuth();
   const navigation = NAV[user.role] || [];
 
@@ -100,3 +123,5 @@ export function AppHeader() {
     </header>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

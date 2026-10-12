@@ -1,3 +1,7 @@
+//-----------------------------------------------------------
+//AdminGigsPage.jsx
+//-----------------------------------------------------------
+
 import { useState } from 'react';
 import { adminApi } from '../../api';
 import { getCategory } from '../../constants/categories';
@@ -15,7 +19,12 @@ import { TableSearch } from './AdminUsersPage';
 const FILTERS = ['all', 'live', 'draft', 'removed'];
 const LABEL = { all: 'All', live: 'Live', draft: 'Drafts', removed: 'Removed' };
 
-export default function AdminGigsPage() {
+
+
+// ----------------------------------------------------------------//
+// Admin page listing every gig, with search, status filters and the option to remove one.
+export default function AdminGigsPage()
+{
   const toast = useToast();
   const { data, error, loading, reload, setData } = useApi(() => adminApi.gigs(), []);
   const [filter, setFilter] = useState('all');
@@ -25,17 +34,22 @@ export default function AdminGigsPage() {
 
   const gigs = data?.gigs || [];
   const q = query.trim().toLowerCase();
+
   const rows = gigs
     .filter((g) => filter === 'all' || g.status === filter)
     .filter((g) => !q || g.title.toLowerCase().includes(q) || g.owner.displayName.toLowerCase().includes(q));
 
-  async function remove() {
-    try {
+  async function remove()
+  {
+    try
+    {
       const { gig } = await adminApi.removeGig(removing.id);
       setData((d) => ({ ...d, gigs: d.gigs.map((g) => (g.id === gig.id ? { ...g, status: gig.status, openReports: 0 } : g)) }));
       toast.show(`“${removing.title}” was removed.`, { tone: 'success' });
       setRemoving(null);
-    } catch (err) {
+    }
+    catch (err)
+    {
       toast.show(err.message, { tone: 'error' });
     }
   }
@@ -154,3 +168,5 @@ export default function AdminGigsPage() {
     </div>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

@@ -1,3 +1,7 @@
+//-----------------------------------------------------------
+//UserMenu.jsx
+//-----------------------------------------------------------
+
 import { useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronDown, Globe, LogOut, ShieldCheck } from 'lucide-react';
@@ -10,7 +14,12 @@ import { TwoFactorModal } from './TwoFactorModal';
 
 const ROLE_LABEL = { client: 'Client', freelancer: 'Freelancer', admin: 'Admin' };
 
-export function UserMenu() {
+
+
+// ----------------------------------------------------------------//
+// Avatar button in the header with the account menu: display currency, two-factor settings and log out.
+export function UserMenu()
+{
   const { user, logout } = useAuth();
   const { currency, status: ratesStatus, reloadRates } = useCurrency();
   const navigate = useNavigate();
@@ -22,11 +31,12 @@ export function UserMenu() {
   const close = useCallback(() => setOpen(false), []);
   useDismiss(ref, open, close);
 
-  function openCurrency() 
+  function openCurrency()
   {
     close();
+
     // Rates failed earlier (provider down, offline): try again now the user is looking.
-    if (ratesStatus === 'unavailable') 
+    if (ratesStatus === 'unavailable')
       reloadRates();
 
     setCurrencyOpen(true);
@@ -67,7 +77,8 @@ export function UserMenu() {
             type="button"
             role="menuitem"
             className="menu-item"
-            onClick={() => {
+            onClick={() =>
+            {
               close();
               setTwoFactorOpen(true);
             }}
@@ -79,7 +90,8 @@ export function UserMenu() {
             type="button"
             role="menuitem"
             className="menu-item"
-            onClick={() => {
+            onClick={() =>
+            {
               close();
               logout();
               navigate('/login');
@@ -93,7 +105,8 @@ export function UserMenu() {
 
       {currencyOpen ? (
         <CurrencyModal
-          onClose={() => {
+          onClose={() =>
+          {
             setCurrencyOpen(false);
             pillRef.current?.focus();
           }}
@@ -102,7 +115,8 @@ export function UserMenu() {
 
       {twoFactorOpen ? (
         <TwoFactorModal
-          onClose={() => {
+          onClose={() =>
+          {
             setTwoFactorOpen(false);
             pillRef.current?.focus();
           }}
@@ -111,3 +125,5 @@ export function UserMenu() {
     </div>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

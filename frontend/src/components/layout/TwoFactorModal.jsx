@@ -1,3 +1,7 @@
+//-----------------------------------------------------------
+//TwoFactorModal.jsx
+//-----------------------------------------------------------
+
 import { useEffect, useId, useState } from 'react';
 import { CircleAlert, ShieldCheck, ShieldOff } from 'lucide-react';
 import { twoFactorApi } from '../../api';
@@ -7,8 +11,10 @@ import { CodeField, TwoFactorSetup } from '../auth/TwoFactorFields';
 import { Field, PasswordInput } from '../ui/Field';
 import { Modal, ModalClose } from '../ui/Modal';
 
-/** Dialog to view 2FA status, enrol with a QR code, or turn it off with a code. */
-export function TwoFactorModal({ onClose }) {
+// ----------------------------------------------------------------//
+// Dialog to view 2FA status, enrol with a QR code, or turn it off with a code.
+export function TwoFactorModal({ onClose })
+{
   const titleId = useId();
   const toast = useToast();
   const [status, setStatus] = useState(null);
@@ -19,58 +25,84 @@ export function TwoFactorModal({ onClose }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
+  useEffect(() =>
+  {
     let active = true;
+
     twoFactorApi
       .status()
-      .then((res) => {
-        if (active) setStatus(res?.twoFactor || res);
+      .then((res) =>
+      {
+        if (active)
+          setStatus(res?.twoFactor || res);
       })
-      .catch((err) => {
-        if (active) setLoadError(err.message);
+      .catch((err) =>
+      {
+        if (active)
+          setLoadError(err.message);
       });
-    return () => {
+
+    return () =>
+    {
       active = false;
     };
   }, []);
 
-  function onEnabled() {
+  function onEnabled()
+  {
     setStatus((prev) => ({ ...prev, enabled: true }));
     setView('status');
     toast.show('Two factor authentication is on.', { tone: 'success' });
   }
 
-  function onBackFromDisable() {
+  function onBackFromDisable()
+  {
     setPassword('');
     setCode('');
     setError('');
     setView('status');
   }
 
-  async function onDisableSubmit(e) {
+  async function onDisableSubmit(e)
+  {
     e.preventDefault();
-    if (busy) return;
-    if (!password || code.length !== 6) {
+
+    if (busy)
+      return;
+
+    if (!password || code.length !== 6)
+    {
       setError('Enter your password and the 6 digit code from your app.');
       return;
     }
+
     setBusy(true);
     setError('');
-    try {
+
+    try
+    {
       await twoFactorApi.disable(password, code);
       setStatus((prev) => ({ ...prev, enabled: false }));
       setPassword('');
       setCode('');
       setView('status');
       toast.show('Two factor authentication is off.', { tone: 'success' });
-    } catch (err) {
+    }
+    catch (err)
+    {
       setCode('');
-      if (err?.status === 401) {
+
+      if (err?.status === 401)
+      {
         setError('Your password or code is incorrect.');
-      } else {
+      }
+      else
+      {
         setError(codeErrorMessage(err));
       }
-    } finally {
+    }
+    finally
+    {
       setBusy(false);
     }
   }
@@ -110,7 +142,8 @@ export function TwoFactorModal({ onClose }) {
           <CodeField
             id="two-factor-disable-code"
             value={code}
-            onChange={(v) => {
+            onChange={(v) =>
+            {
               setCode(v);
               setError('');
             }}
@@ -175,3 +208,5 @@ export function TwoFactorModal({ onClose }) {
     </Modal>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

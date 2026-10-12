@@ -1,3 +1,7 @@
+//-----------------------------------------------------------
+//GigEditorPage.jsx
+//-----------------------------------------------------------
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, CircleAlert, ImagePlus, Plus, Trash2, X } from 'lucide-react';
@@ -28,8 +32,14 @@ import { ErrorState, ForbiddenState, LoadingBlock } from '../../components/ui/St
 const EXTRA_PACKAGES = ['standard', 'premium'];
 const blankPackage = (id) => ({ id, price: '', deliveryDays: '', revisions: '', features: [] });
 
-function toForm(gig) {
-  if (!gig) {
+
+
+// ----------------------------------------------------------------//
+// Turns a saved gig (or nothing, for a new one) into the editor's form values.
+function toForm(gig)
+{
+  if (!gig)
+  {
     return {
       title: '',
       category: '',
@@ -40,6 +50,7 @@ function toForm(gig) {
       packages: [{ id: 'basic', price: '', deliveryDays: '', revisions: '', features: [] }],
     };
   }
+
   return {
     title: gig.title,
     category: gig.category,
@@ -47,7 +58,8 @@ function toForm(gig) {
     tags: gig.tags,
     images: gig.images,
     coverRatio: gig.coverRatio,
-    packages: gig.packages.map((p) => ({
+    packages: gig.packages.map((p) =>
+    ({
       id: p.id,
       price: p.price ?? '',
       deliveryDays: p.deliveryDays ?? '',
@@ -59,12 +71,20 @@ function toForm(gig) {
 
 const toInt = (v) => (String(v).trim() === '' ? null : Number(String(v).trim()));
 
-function validateForm(form, { forPublish }) {
+
+
+// ----------------------------------------------------------------//
+// Checks the form and returns an error message per field. Publishing is stricter than saving a draft.
+function validateForm(form, { forPublish })
+{
   const errors = {};
   errors.title = validateSafeText(form.title, { label: 'gig title', min: LIMITS.gigTitleMin, max: LIMITS.gigTitleMax });
   errors.category = form.category ? null : 'Choose a category.';
-  if (forPublish) {
+
+  if (forPublish)
+  {
     const desc = stripHtml(form.description).trim();
+
     errors.description =
       desc.length < LIMITS.gigDescriptionMin
         ? `Describe your gig in at least ${LIMITS.gigDescriptionMin} characters.`
@@ -72,21 +92,30 @@ function validateForm(form, { forPublish }) {
           ? `Use ${LIMITS.gigDescriptionMax} characters or fewer.`
           : null;
   }
-  for (const p of form.packages) {
+
+  for (const p of form.packages)
+  {
     const check = (value, fn) => (forPublish || String(value).trim() !== '' ? fn(value) : null);
     errors[`packages.${p.id}.price`] = check(p.price, validatePrice);
     errors[`packages.${p.id}.deliveryDays`] = check(p.deliveryDays, validateDelivery);
     errors[`packages.${p.id}.revisions`] = String(p.revisions).trim() === '' ? null : validateRevisions(p.revisions);
   }
+
   return Object.fromEntries(Object.entries(errors).filter(([, v]) => v));
 }
 
-function FeedPreview({ form, owner }) {
+
+
+// ----------------------------------------------------------------//
+// Live preview of how the gig's card will look in the explore feed.
+function FeedPreview({ form, owner })
+{
   const { formatFrom } = useCurrency();
   const category = form.category ? getCategory(form.category) : null;
   const price = Number(form.packages[0]?.price);
   const validPrice = !validatePrice(form.packages[0]?.price) ? price : null;
   const cover = form.images[0];
+
   return (
     <div className="preview">
       <p className="overline">Feed preview</p>
@@ -113,12 +142,19 @@ function FeedPreview({ form, owner }) {
   );
 }
 
-/** What the freelancer takes home from one booking of this package, once the HustleHub+ fee is taken. */
-function PayoutPreview({ pkg }) {
-  if (validatePrice(pkg.price)) return null;
+
+
+// ----------------------------------------------------------------//
+// What the freelancer takes home from one booking of this package, once the HustleHub+ fee is taken.
+function PayoutPreview({ pkg })
+{
+  if (validatePrice(pkg.price))
+    return null;
+
   const price = Number(pkg.price);
   const { percent, fee, earnings } = feeForRand(price);
   const name = pkg.id[0].toUpperCase() + pkg.id.slice(1);
+
   return (
     <div className="payout">
       <div>
@@ -139,8 +175,14 @@ function PayoutPreview({ pkg }) {
   );
 }
 
-function PackageFields({ pkg, errors, show, onChange, onBlur, title, onRemove }) {
+
+
+// ----------------------------------------------------------------//
+// The inputs for one package: price, delivery time, revisions and what is included.
+function PackageFields({ pkg, errors, show, onChange, onBlur, title, onRemove })
+{
   const err = (field) => (show(`packages.${pkg.id}.${field}`) ? errors[`packages.${pkg.id}.${field}`] : null);
+
   return (
     <div className="package-fields">
       {title ? (
@@ -211,7 +253,12 @@ function PackageFields({ pkg, errors, show, onChange, onBlur, title, onRemove })
   );
 }
 
-function GigForm({ gig, owner }) {
+
+
+// ----------------------------------------------------------------//
+// The gig editor form: details, cover image link, tags and packages, with save draft and publish.
+function GigForm({ gig, owner })
+{
   const navigate = useNavigate();
   const toast = useToast();
   const isNew = !gig;
@@ -236,21 +283,30 @@ function GigForm({ gig, owner }) {
   const show = (key) => showAll || touched[key] || Boolean(serverErrors[key]);
   const visibleError = (key) => (show(key) ? errors[key] : null);
 
-  useEffect(() => {
-    if (!dirty) return undefined;
-    const warn = (e) => {
+  useEffect(() =>
+  {
+    if (!dirty)
+      return undefined;
+
+    const warn = (e) =>
+    {
       e.preventDefault();
       e.returnValue = '';
     };
+
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
-  function update(changes) {
+  function update(changes)
+  {
     setForm((f) => ({ ...f, ...changes }));
     setDirty(true);
-    if (Object.keys(serverErrors).length) {
-      setServerErrors((s) => {
+
+    if (Object.keys(serverErrors).length)
+    {
+      setServerErrors((s) =>
+      {
         const next = { ...s };
         Object.keys(changes).forEach((k) => delete next[k]);
         return next;
@@ -260,81 +316,112 @@ function GigForm({ gig, owner }) {
 
   const touch = (key) => setTouched((t) => ({ ...t, [key]: true }));
 
-  function updatePackage(id, changes) {
+  function updatePackage(id, changes)
+  {
     update({ packages: form.packages.map((p) => (p.id === id ? { ...p, ...changes } : p)) });
   }
 
-  /**
-   * Checks the typed cover link really loads as an image, and reads its shape for the feed card.
-   * → the form changes to make ({} when the link hasn't changed), or null when it can't be used.
-   */
-  async function resolveCover() {
+  // Checks the typed cover link really loads as an image, and reads its shape for the feed card.
+  // → the form changes to make ({} when the link hasn't changed), or null when it can't be used.
+  async function resolveCover()
+  {
     const link = coverLink.trim();
     const id = ++coverCheckId.current;
-    if (link === (form.images[0]?.src || '')) {
+
+    if (link === (form.images[0]?.src || ''))
+    {
       setCoverCheck({ busy: false, error: null });
       return {};
     }
-    if (!link) {
+
+    if (!link)
+    {
       setCoverCheck({ busy: false, error: null });
       return { images: form.images.slice(1) };
     }
+
     const err = validateCoverUrl(link);
-    if (err) {
+
+    if (err)
+    {
       setCoverCheck({ busy: false, error: err });
       return null;
     }
+
     setCoverCheck({ busy: true, error: null });
-    try {
+
+    try
+    {
       const ratio = await loadImageRatio(link);
-      if (id !== coverCheckId.current) return null; // a newer check replaced this one
+
+      if (id !== coverCheckId.current)
+        return null; // a newer check replaced this one
+
       setCoverCheck({ busy: false, error: null });
+
       return {
         images: [{ src: link, alt: form.title.trim() || 'Gig cover' }, ...form.images.slice(1)],
         coverRatio: Math.min(1.33, Math.max(0.75, ratio)),
       };
-    } catch {
-      if (id === coverCheckId.current) {
-        setCoverCheck({
+    }
+    catch
+    {
+      if (id === coverCheckId.current)
+      {
+        setCoverCheck(
+        {
           busy: false,
           error: 'We couldn’t load an image from that link. Check that it opens in your browser and goes straight to the picture.',
         });
       }
+
       return null;
     }
   }
 
-  async function applyCover() {
+  async function applyCover()
+  {
     const changes = await resolveCover();
-    if (changes && Object.keys(changes).length) update(changes);
+
+    if (changes && Object.keys(changes).length)
+      update(changes);
   }
 
-  function removeCover() {
+  function removeCover()
+  {
     coverCheckId.current += 1; // ignore a check that's still running
     setCoverLink('');
     setCoverCheck({ busy: false, error: null });
     update({ images: form.images.slice(1) });
   }
 
-  function addTag() {
+  function addTag()
+  {
     const err = validateTag(tagDraft || '', form.tags);
-    if (err) {
+
+    if (err)
+    {
       setTagError(err);
       return;
     }
+
     update({ tags: [...form.tags, tagDraft.trim().toLowerCase()] });
     setTagDraft(null);
     setTagError(null);
   }
 
-  function focusFirstProblem() {
+  function focusFirstProblem()
+  {
     setShowAll(true);
     const key = Object.keys(publishErrors)[0];
-    const idMap = {
+
+    const idMap =
+    {
       title: 'gig-title',
       category: 'gig-category',
       description: 'gig-description',
     };
+
     const [, pkgId, field] = key?.split('.') || [];
     const id = idMap[key] || (pkgId ? `pkg-${pkgId}-${field === 'deliveryDays' ? 'delivery' : field}` : null);
     const el = id && document.getElementById(id);
@@ -342,32 +429,45 @@ function GigForm({ gig, owner }) {
     el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
 
-  async function save(nextStatus) {
+  async function save(nextStatus)
+  {
     const forPublish = nextStatus === 'live';
     const errs = validateForm(form, { forPublish });
-    if (Object.keys(errs).length) {
+
+    if (Object.keys(errs).length)
+    {
       setShowAll(true);
-      if (forPublish) focusFirstProblem();
-      else {
+
+      if (forPublish)
+        focusFirstProblem();
+      else
+      {
         const first = Object.keys(errs)[0];
         setTouched((t) => ({ ...t, [first]: true }));
         toast.show('Add a title and category to save a draft.', { tone: 'error' });
       }
+
       return;
     }
 
     setSaving(forPublish ? 'publish' : 'draft');
     // A link typed just before pressing save is checked first, so it's never silently left out.
     const coverChanges = await resolveCover();
-    if (!coverChanges) {
+
+    if (!coverChanges)
+    {
       setSaving(null);
       document.getElementById('gig-cover')?.focus();
       return;
     }
-    if (Object.keys(coverChanges).length) update(coverChanges);
+
+    if (Object.keys(coverChanges).length)
+      update(coverChanges);
+
     const { images, coverRatio } = { ...form, ...coverChanges };
 
-    const payload = {
+    const payload =
+    {
       title: form.title.trim(),
       category: form.category,
       description: stripHtml(form.description).trim(),
@@ -375,7 +475,8 @@ function GigForm({ gig, owner }) {
       images: images.map((im, i) => ({ src: im.src, alt: i === 0 ? form.title.trim() || im.alt : im.alt })),
       coverRatio,
       status: nextStatus,
-      packages: form.packages.map((p) => ({
+      packages: form.packages.map((p) =>
+      ({
         id: p.id,
         price: toInt(p.price),
         deliveryDays: toInt(p.deliveryDays),
@@ -385,29 +486,43 @@ function GigForm({ gig, owner }) {
     };
 
     setServerErrors({});
-    try {
+
+    try
+    {
       const { gig: saved } = gigId ? await gigsApi.update(gigId, payload) : await gigsApi.create(payload);
       setDirty(false);
       setStatus(saved.status);
       setSavedAt(saved.updatedAt);
-      if (forPublish) {
+
+      if (forPublish)
+      {
         toast.show(status === 'live' ? 'Changes saved. Your gig is live.' : 'Your gig is live. Clients can book it now.', { tone: 'success' });
         navigate('/freelancer/gigs');
         return;
       }
-      if (!gigId) {
+
+      if (!gigId)
+      {
         setGigId(saved.id);
         navigate(`/freelancer/gigs/${saved.id}/edit`, { replace: true, state: { gig: saved } });
       }
+
       toast.show(status === 'live' ? 'Moved to drafts. Clients can’t see it now.' : 'Draft saved.', { tone: 'success' });
-    } catch (err) {
-      if (err.status === 400) {
+    }
+    catch (err)
+    {
+      if (err.status === 400)
+      {
         setServerErrors(fieldErrorsFromApi(err));
         setShowAll(true);
-      } else {
+      }
+      else
+      {
         toast.show(err.message, { tone: 'error' });
       }
-    } finally {
+    }
+    finally
+    {
       setSaving(null);
     }
   }
@@ -493,15 +608,20 @@ function GigForm({ gig, owner }) {
                     autoComplete="off"
                     spellCheck={false}
                     value={coverLink}
-                    onChange={(e) => {
+                    onChange={(e) =>
+                    {
                       setCoverLink(e.target.value);
                       setDirty(true);
                       setCoverCheck((c) => (c.error ? { ...c, error: null } : c));
-                      if (serverErrors['images.0.src']) setServerErrors(({ 'images.0.src': _, ...rest }) => rest);
+
+                      if (serverErrors['images.0.src'])
+                        setServerErrors(({ 'images.0.src': _, ...rest }) => rest);
                     }}
                     onBlur={applyCover}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
+                    onKeyDown={(e) =>
+                    {
+                      if (e.key === 'Enter')
+                      {
                         e.preventDefault();
                         applyCover();
                       }
@@ -604,7 +724,8 @@ function GigForm({ gig, owner }) {
                     type="button"
                     className="btn btn--tertiary btn--sm"
                     onClick={() =>
-                      update({
+                      update(
+                      {
                         packages: [...form.packages, blankPackage(id)].sort(
                           (a, b) => ['basic', 'standard', 'premium'].indexOf(a.id) - ['basic', 'standard', 'premium'].indexOf(b.id),
                         ),
@@ -640,16 +761,21 @@ function GigForm({ gig, owner }) {
                     aria-label="New tag"
                     maxLength={LIMITS.tagLength}
                     value={tagDraft}
-                    onChange={(e) => {
+                    onChange={(e) =>
+                    {
                       setTagDraft(e.target.value);
                       setTagError(null);
                     }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
+                    onKeyDown={(e) =>
+                    {
+                      if (e.key === 'Enter')
+                      {
                         e.preventDefault();
                         addTag();
                       }
-                      if (e.key === 'Escape') {
+
+                      if (e.key === 'Escape')
+                      {
                         setTagDraft(null);
                         setTagError(null);
                       }
@@ -681,7 +807,12 @@ function GigForm({ gig, owner }) {
   );
 }
 
-export default function GigEditorPage() {
+
+
+// ----------------------------------------------------------------//
+// Loads the gig being edited (or starts a new one) and makes sure only its owner can open the editor.
+export default function GigEditorPage()
+{
   const { id } = useParams();
   const { user } = useAuth();
   const location = useLocation();
@@ -689,14 +820,20 @@ export default function GigEditorPage() {
   const passed = id && location.state?.gig?.id === id ? location.state.gig : null;
   const [state, setState] = useState({ id: null, gig: null, error: null });
 
-  useEffect(() => {
-    if (!id || passed) return undefined;
+  useEffect(() =>
+  {
+    if (!id || passed)
+      return undefined;
+
     let active = true;
+
     gigsApi.get(id).then(
       ({ gig }) => active && setState({ id, gig, error: null }),
       (error) => active && setState({ id, gig: null, error }),
     );
-    return () => {
+
+    return () =>
+    {
       active = false;
     };
   }, [id, passed]);
@@ -704,10 +841,14 @@ export default function GigEditorPage() {
   const gig = passed || (state.id === id ? state.gig : null);
   const loading = Boolean(id) && !passed && state.id !== id;
 
-  if (loading) return <LoadingBlock label="Loading gig" />;
-  if (id && !passed && state.error) return <ErrorState error={state.error} backTo="/freelancer/gigs" backLabel="Back to my gigs" />;
+  if (loading)
+    return <LoadingBlock label="Loading gig" />;
 
-  if (gig && gig.owner.id !== user.id) {
+  if (id && !passed && state.error)
+    return <ErrorState error={state.error} backTo="/freelancer/gigs" backLabel="Back to my gigs" />;
+
+  if (gig && gig.owner.id !== user.id)
+  {
     return (
       <ForbiddenState
         title="You can’t edit this gig"
@@ -717,7 +858,9 @@ export default function GigEditorPage() {
       />
     );
   }
-  if (gig?.status === 'removed') {
+
+  if (gig?.status === 'removed')
+  {
     return (
       <ForbiddenState
         title="This gig was removed"
@@ -730,3 +873,5 @@ export default function GigEditorPage() {
 
   return <GigForm key={id || 'new'} gig={gig} owner={user} />;
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

@@ -1,8 +1,16 @@
+//-----------------------------------------------------------
+//NotFoundPage.jsx
+//-----------------------------------------------------------
+
 import { Link } from 'react-router-dom';
 import { homeFor, useAuth } from '../context/AuthContext';
 
-export default function NotFoundPage() {
+// ----------------------------------------------------------------//
+// Shown for an address that doesn't match any page (404).
+export default function NotFoundPage()
+{
   const { user } = useAuth();
+
   return (
     <div className="state-page">
       <div className="state-card">
@@ -19,3 +27,5 @@ export default function NotFoundPage() {
     </div>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

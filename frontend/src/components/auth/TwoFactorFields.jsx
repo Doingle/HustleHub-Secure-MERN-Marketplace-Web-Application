@@ -1,11 +1,17 @@
+//-----------------------------------------------------------
+//TwoFactorFields.jsx
+//-----------------------------------------------------------
+
 import { useEffect, useMemo, useState } from 'react';
 import { CircleAlert } from 'lucide-react';
 import { twoFactorApi } from '../../api';
 import { cleanCode, codeErrorMessage, groupSecret, qrDataUrl } from '../../utils/twoFactor';
 import { Field } from '../ui/Field';
 
-/** Six digit code input with the one-time-code hint for phone keyboards. */
-export function CodeField({ id, value, onChange, error, autoFocus = false }) {
+// ----------------------------------------------------------------//
+// Six digit code input with the one-time-code hint for phone keyboards.
+export function CodeField({ id, value, onChange, error, autoFocus = false })
+{
   return (
     <Field id={id} label="6 digit code" hint="Open your authenticator app and enter the code shown for HustleHub+." error={error}>
       {(a11y) => (
@@ -27,8 +33,12 @@ export function CodeField({ id, value, onChange, error, autoFocus = false }) {
   );
 }
 
-/** QR code and key, then the first code. `pendingToken` is set during a forced setup at login. */
-export function TwoFactorSetup({ pendingToken, onEnabled, onCancel, cancelLabel = 'Cancel' }) {
+
+
+// ----------------------------------------------------------------//
+// QR code and key, then the first code. `pendingToken` is set during a forced setup at login.
+export function TwoFactorSetup({ pendingToken, onEnabled, onCancel, cancelLabel = 'Cancel' })
+{
   const [setup, setSetup] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [code, setCode] = useState('');
@@ -36,37 +46,52 @@ export function TwoFactorSetup({ pendingToken, onEnabled, onCancel, cancelLabel 
   const [busy, setBusy] = useState(false);
   const qr = useMemo(() => (setup ? qrDataUrl(setup.otpauthUrl) : null), [setup]);
 
-  useEffect(() => {
+  useEffect(() =>
+  {
     // StrictMode runs this twice; only the latest secret is kept, which matches the server.
     let active = true;
+
     twoFactorApi
       .setup(pendingToken)
       .then((res) => active && setSetup(res))
       .catch((err) => active && setLoadError(err.message));
-    return () => {
+
+    return () =>
+    {
       active = false;
     };
   }, [pendingToken]);
 
-  async function onSubmit(e) {
+  async function onSubmit(e)
+  {
     e.preventDefault();
-    if (busy) return;
-    if (code.length !== 6) {
+
+    if (busy)
+      return;
+
+    if (code.length !== 6)
+    {
       setError('Enter the 6 digit code from your app.');
       return;
     }
+
     setBusy(true);
     setError('');
-    try {
+
+    try
+    {
       onEnabled(await twoFactorApi.enable(code, pendingToken));
-    } catch (err) {
+    }
+    catch (err)
+    {
       setCode('');
       setError(codeErrorMessage(err));
       setBusy(false);
     }
   }
 
-  if (loadError) {
+  if (loadError)
+  {
     return (
       <div className="two-factor">
         <div className="alert alert--danger" role="alert">
@@ -82,7 +107,8 @@ export function TwoFactorSetup({ pendingToken, onEnabled, onCancel, cancelLabel 
     );
   }
 
-  if (!setup) {
+  if (!setup)
+  {
     return (
       <p className="caption" role="status">
         Preparing your setup…
@@ -107,7 +133,8 @@ export function TwoFactorSetup({ pendingToken, onEnabled, onCancel, cancelLabel 
       <CodeField
         id="two-factor-setup-code"
         value={code}
-        onChange={(v) => {
+        onChange={(v) =>
+        {
           setCode(v);
           setError('');
         }}
@@ -125,3 +152,5 @@ export function TwoFactorSetup({ pendingToken, onEnabled, onCancel, cancelLabel 
     </form>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

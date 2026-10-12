@@ -1,3 +1,7 @@
+//-----------------------------------------------------------
+//CurrencyModal.jsx
+//-----------------------------------------------------------
+
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, CircleAlert, Search, TriangleAlert } from 'lucide-react';
 import { BASE_CURRENCY, CURRENCIES, getCurrency } from '../../constants/currencies';
@@ -10,14 +14,22 @@ import { Modal, ModalClose } from '../ui/Modal';
 
 const SEARCH_MAX = 40;
 
-function matches(currency, query) 
+
+
+// ----------------------------------------------------------------//
+// True when a currency's code or name contains the search text.
+function matches(currency, query)
 {
   const q = query.trim().toLowerCase();
   return !q || currency.code.toLowerCase().includes(q) || currency.name.toLowerCase().includes(q);
 }
 
-/** Select-only combobox with a search box, keyboard support and a scrolling list. */
-function CurrencyPicker({ labelId, value, onChange }) {
+
+
+// ----------------------------------------------------------------//
+// Select-only combobox with a search box, keyboard support and a scrolling list.
+function CurrencyPicker({ labelId, value, onChange })
+{
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -31,60 +43,62 @@ function CurrencyPicker({ labelId, value, onChange }) {
   const options = useMemo(() => CURRENCIES.filter((c) => matches(c, query)), [query]);
   const selected = getCurrency(value) || getCurrency(BASE_CURRENCY);
 
-  const close = useCallback((refocus = false) => 
+  const close = useCallback((refocus = false) =>
   {
     setOpen(false);
     setQuery('');
+
     if (refocus === true)
          triggerRef.current?.focus();
   }, []);
+
   useDismiss(ref, open, close);
 
-  useEffect(() => 
+  useEffect(() =>
   {
-    if (open) 
+    if (open)
         listRef.current?.querySelector('[data-active]')?.scrollIntoView?.({ block: 'nearest' });
   }, [open, active, options]);
 
-  function openList() 
+  function openList()
   {
     setActive(Math.max(0, CURRENCIES.findIndex((c) => c.code === value)));
     setOpen(true);
   }
 
-  function choose(code) 
+  function choose(code)
   {
     onChange(code);
     close(true);
   }
 
-  function onSearchKeyDown(e) 
+  function onSearchKeyDown(e)
   {
-    if (e.key === 'ArrowDown') 
+    if (e.key === 'ArrowDown')
     {
       e.preventDefault();
       setActive((i) => Math.min(i + 1, options.length - 1));
-    } 
-    else if (e.key === 'ArrowUp') 
+    }
+    else if (e.key === 'ArrowUp')
     {
       e.preventDefault();
       setActive((i) => Math.max(i - 1, 0));
-    } 
-    else if (e.key === 'Enter') 
+    }
+    else if (e.key === 'Enter')
     {
       e.preventDefault();
 
-      if (options[active]) 
+      if (options[active])
         choose(options[active].code);
-    } 
-    else if (e.key === 'Escape') 
+    }
+    else if (e.key === 'Escape')
     {
       // Close just the list, not the whole dialog.
       e.preventDefault();
       e.stopPropagation();
       close(true);
-    } 
-    else if (e.key === 'Tab') 
+    }
+    else if (e.key === 'Tab')
     {
       close();
     }
@@ -101,8 +115,10 @@ function CurrencyPicker({ labelId, value, onChange }) {
         aria-expanded={open}
         aria-labelledby={`${labelId} ${triggerId}`}
         onClick={() => (open ? close() : openList())}
-        onKeyDown={(e) => {
-          if (!open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+        onKeyDown={(e) =>
+        {
+          if (!open && (e.key === 'ArrowDown' || e.key === 'ArrowUp'))
+          {
             e.preventDefault();
             openList();
           }
@@ -132,7 +148,8 @@ function CurrencyPicker({ labelId, value, onChange }) {
               autoComplete="off"
               spellCheck={false}
               autoFocus
-              onChange={(e) => {
+              onChange={(e) =>
+              {
                 setQuery(e.target.value.slice(0, SEARCH_MAX));
                 setActive(0);
               }}
@@ -169,19 +186,23 @@ function CurrencyPicker({ labelId, value, onChange }) {
   );
 }
 
-function RateSummary({ code, rate, status, updatedAt, source, stale }) 
+
+
+// ----------------------------------------------------------------//
+// The note under the picker: today's rate for the chosen currency, or why prices are staying in rand.
+function RateSummary({ code, rate, status, updatedAt, source, stale })
 {
-  if (code === BASE_CURRENCY) 
+  if (code === BASE_CURRENCY)
   {
     return <p className="caption">Prices are shown in rand, exactly as they are charged.</p>;
   }
 
-  if (status === 'idle' || status === 'loading') 
+  if (status === 'idle' || status === 'loading')
   {
     return <p className="caption">Loading exchange rates…</p>;
   }
 
-  if (status === 'unavailable' || !isValidRate(rate)) 
+  if (status === 'unavailable' || !isValidRate(rate))
   {
     return (
       <div className="alert alert--warning">
@@ -193,7 +214,9 @@ function RateSummary({ code, rate, status, updatedAt, source, stale })
       </div>
     );
   }
+
   const updated = formatUpdatedAt(updatedAt);
+
   return (
     <>
       <p className="caption">Exchange rate</p>
@@ -211,6 +234,10 @@ function RateSummary({ code, rate, status, updatedAt, source, stale })
   );
 }
 
+
+
+// ----------------------------------------------------------------//
+// Dialog for choosing the currency that prices are displayed in.
 export function CurrencyModal({ onClose })
 {
   const titleId = useId();
@@ -224,12 +251,12 @@ export function CurrencyModal({ onClose })
   const choice = getCurrency(selected) || base;
   const rate = rates?.[choice.code];
 
-  async function onSave() 
+  async function onSave()
   {
-    if (saving) 
+    if (saving)
         return;
 
-    if (choice.code === currency) 
+    if (choice.code === currency)
     {
       onClose();
       return;
@@ -238,19 +265,21 @@ export function CurrencyModal({ onClose })
     setSaving(true);
     setError('');
 
-    try 
+    try
     {
       await saveCurrency(choice.code);
       const showing = choice.code === BASE_CURRENCY || isValidRate(rate);
+
       toast.show(
         showing
           ? `Prices are now shown in ${choice.code}.`
           : `Saved. Prices will show in ${choice.code} once exchange rates are available.`,
         { tone: 'success' },
       );
+
       onClose();
-    } 
-    catch (err) 
+    }
+    catch (err)
     {
       setError(err.status === 429 ? "You've changed currency a lot in a short time. Wait a few minutes, then try again." : err.message,);
 
@@ -284,7 +313,8 @@ export function CurrencyModal({ onClose })
         <CurrencyPicker
           labelId={labelId}
           value={choice.code}
-          onChange={(code) => {
+          onChange={(code) =>
+          {
             setSelected(code);
             setError('');
           }}
@@ -315,3 +345,5 @@ export function CurrencyModal({ onClose })
     </Modal>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

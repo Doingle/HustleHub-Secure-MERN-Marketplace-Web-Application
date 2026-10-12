@@ -1,3 +1,7 @@
+//-----------------------------------------------------------
+//App.jsx
+//-----------------------------------------------------------
+
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { AppLayout } from './components/layout/AppLayout';
@@ -16,8 +20,12 @@ import AdminGigsPage from './pages/admin/AdminGigsPage';
 import AdminTransactionsPage from './pages/admin/AdminTransactionsPage';
 import NotFoundPage from './pages/NotFoundPage';
 
-export default function App() {
+// ----------------------------------------------------------------//
+// The route table: which page each address shows, and which guard (guest, logged in, role) protects it.
+export default function App()
+{
   const location = useLocation();
+
   return (
     <ErrorBoundary key={location.pathname}>
       <Routes>
@@ -64,3 +72,5 @@ export default function App() {
     </ErrorBoundary>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

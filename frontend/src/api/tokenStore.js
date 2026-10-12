@@ -1,3 +1,7 @@
+//-----------------------------------------------------------
+//tokenStore.js
+//-----------------------------------------------------------
+
 // Holds the JWT for the current session.
 //
 // The token lives in memory and is mirrored to sessionStorage so a page refresh keeps
@@ -7,40 +11,74 @@ const KEY = 'hh.session';
 
 let session = readStored();
 
-function readStored() {
-  try {
+
+
+// ----------------------------------------------------------------//
+// Reads the saved session from sessionStorage, or null if there is none or storage is unavailable.
+function readStored()
+{
+  try
+  {
     const raw = sessionStorage.getItem(KEY);
     return raw ? JSON.parse(raw) : null;
-  } catch {
+  }
+  catch
+  {
     return null;
   }
 }
 
-export const tokenStore = {
-  getToken() {
+
+
+/**=========================================================================**/
+// Reads, saves and clears the current session (token and user).
+export const tokenStore =
+{
+  getToken()
+  {
     return session?.token ?? null;
   },
-  getUser() {
+
+  getUser()
+  {
     return session?.user ?? null;
   },
-  set(token, user) {
+
+  set(token, user)
+  {
     session = { token, user };
-    try {
+
+    try
+    {
       sessionStorage.setItem(KEY, JSON.stringify(session));
-    } catch {
-      /* storage unavailable (private mode) — memory only */
+    }
+    catch
+    {
+      // storage unavailable (private mode) — memory only
     }
   },
-  updateUser(user) {
-    if (!session) return;
+
+  updateUser(user)
+  {
+    if (!session)
+      return;
+
     tokenStore.set(session.token, user);
   },
-  clear() {
+
+  clear()
+  {
     session = null;
-    try {
+
+    try
+    {
       sessionStorage.removeItem(KEY);
-    } catch {
-      /* ignore */
+    }
+    catch
+    {
+      // ignore
     }
   },
 };
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

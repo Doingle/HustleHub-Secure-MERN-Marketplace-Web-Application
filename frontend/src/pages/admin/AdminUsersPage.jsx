@@ -1,3 +1,7 @@
+//-----------------------------------------------------------
+//AdminUsersPage.jsx
+//-----------------------------------------------------------
+
 import { useState } from 'react';
 import { CircleCheck, Search } from 'lucide-react';
 import { adminApi } from '../../api';
@@ -14,7 +18,12 @@ import { ChipFilter } from '../../components/ui/Tabs';
 
 const ROLE_LABEL = { client: 'Client', freelancer: 'Freelancer', admin: 'Admin' };
 
-export function TableSearch({ id, label, value, onChange, placeholder }) {
+
+
+// ----------------------------------------------------------------//
+// Search box shown above the admin tables.
+export function TableSearch({ id, label, value, onChange, placeholder })
+{
   return (
     <div className="search table-search">
       <Search size={18} className="search__icon" aria-hidden="true" />
@@ -34,7 +43,12 @@ export function TableSearch({ id, label, value, onChange, placeholder }) {
   );
 }
 
-function ReportedGigs() {
+
+
+// ----------------------------------------------------------------//
+// The reported gigs list: view the gig, dismiss the report or remove the gig.
+function ReportedGigs()
+{
   const toast = useToast();
   const { data, error, loading, reload, setData } = useApi(() => adminApi.reports(), []);
   const [removing, setRemoving] = useState(null);
@@ -43,23 +57,31 @@ function ReportedGigs() {
 
   const drop = (gigId) => setData((d) => ({ ...d, reports: d.reports.filter((r) => r.gig?.id !== gigId) }));
 
-  async function dismiss(report) {
-    try {
+  async function dismiss(report)
+  {
+    try
+    {
       await adminApi.dismissReport(report.id);
       setData((d) => ({ ...d, reports: d.reports.filter((r) => r.id !== report.id) }));
       toast.show('Report dismissed.', { tone: 'success' });
-    } catch (err) {
+    }
+    catch (err)
+    {
       toast.show(err.message, { tone: 'error' });
     }
   }
 
-  async function remove() {
-    try {
+  async function remove()
+  {
+    try
+    {
       await adminApi.removeGig(removing.gig.id);
       drop(removing.gig.id);
       toast.show(`“${removing.gig.title}” was removed.`, { tone: 'success' });
       setRemoving(null);
-    } catch (err) {
+    }
+    catch (err)
+    {
       toast.show(err.message, { tone: 'error' });
     }
   }
@@ -127,7 +149,12 @@ function ReportedGigs() {
   );
 }
 
-export default function AdminUsersPage() {
+
+
+// ----------------------------------------------------------------//
+// Admin page listing every account, with search, filters and suspend / reactivate, followed by the reported gigs.
+export default function AdminUsersPage()
+{
   const toast = useToast();
   const { data, error, loading, reload, setData } = useApi(() => adminApi.users(), []);
   const [filter, setFilter] = useState('all');
@@ -135,26 +162,36 @@ export default function AdminUsersPage() {
   const [suspending, setSuspending] = useState(null);
 
   const users = data?.users || [];
-  const counts = {
+
+  const counts =
+  {
     all: users.length,
     active: users.filter((u) => u.status === 'active').length,
     suspended: users.filter((u) => u.status === 'suspended').length,
   };
+
   const q = query.trim().toLowerCase();
+
   const rows = users
     .filter((u) => filter === 'all' || u.status === filter)
     .filter((u) => !q || u.displayName.toLowerCase().includes(q) || u.maskedEmail.toLowerCase().includes(q));
 
-  async function setStatus(user, status) {
-    try {
+  async function setStatus(user, status)
+  {
+    try
+    {
       const { user: updated } = await adminApi.setUserStatus(user.id, status);
       setData((d) => ({ ...d, users: d.users.map((u) => (u.id === updated.id ? updated : u)) }));
+
       toast.show(
         status === 'suspended' ? `${user.displayName} was suspended.` : `${user.displayName} was reinstated.`,
         { tone: 'success' },
       );
+
       setSuspending(null);
-    } catch (err) {
+    }
+    catch (err)
+    {
       toast.show(err.message, { tone: 'error' });
     }
   }
@@ -287,3 +324,5 @@ export default function AdminUsersPage() {
     </div>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

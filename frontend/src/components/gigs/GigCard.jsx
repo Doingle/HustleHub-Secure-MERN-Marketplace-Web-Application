@@ -1,13 +1,20 @@
+//-----------------------------------------------------------
+//GigCard.jsx
+//-----------------------------------------------------------
+
 import { Link } from 'react-router-dom';
 import { getCategory } from '../../constants/categories';
 import { useCurrency } from '../../context/CurrencyContext';
 import { Avatar } from '../ui/Avatar';
 import { CoverImage } from '../ui/CoverImage';
 
-/** Explore feed card. `compact` is the slimmer version shown while the side panel is open. */
-export function GigCard({ gig, to, selected = false, compact = false, onClick }) {
+// ----------------------------------------------------------------//
+// Explore feed card. `compact` is the slimmer version shown while the side panel is open.
+export function GigCard({ gig, to, selected = false, compact = false, onClick })
+{
   const category = getCategory(gig.category);
   const { formatFrom } = useCurrency();
+
   return (
     <Link
       to={to}
@@ -41,3 +48,5 @@ export function GigCard({ gig, to, selected = false, compact = false, onClick })
     </Link>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

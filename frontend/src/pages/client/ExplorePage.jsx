@@ -1,3 +1,7 @@
+//-----------------------------------------------------------
+//ExplorePage.jsx
+//-----------------------------------------------------------
+
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { gigsApi } from '../../api';
@@ -13,8 +17,14 @@ import { LoadingBlock, ServerErrorState } from '../../components/ui/States';
 
 const PAGE_SIZE = 16;
 
-function EmptyCategory({ category, facets, onShowAll, linkFor }) {
-  if (!category) {
+
+
+// ----------------------------------------------------------------//
+// Shown when there are no gigs to list, either at all or in the chosen category.
+function EmptyCategory({ category, facets, onShowAll, linkFor })
+{
+  if (!category)
+  {
     return (
       <div className="state empty-search">
         <h2 className="state__title">No gigs yet</h2>
@@ -22,7 +32,9 @@ function EmptyCategory({ category, facets, onShowAll, linkFor }) {
       </div>
     );
   }
+
   const Icon = category.icon;
+
   const suggestions = Object.entries(facets || {})
     .filter(([slug, count]) => slug !== category.slug && count > 0)
     .sort((a, b) => b[1] - a[1])
@@ -62,7 +74,12 @@ function EmptyCategory({ category, facets, onShowAll, linkFor }) {
   );
 }
 
-function EmptySearch({ query, onClear, linkFor }) {
+
+
+// ----------------------------------------------------------------//
+// Shown when a search has no results, with related categories to try.
+function EmptySearch({ query, onClear, linkFor })
+{
   return (
     <div className="state empty-search">
       <h2 className="state__title">No gigs match “{query}”</h2>
@@ -81,7 +98,12 @@ function EmptySearch({ query, onClear, linkFor }) {
   );
 }
 
-export default function ExplorePage() {
+
+
+// ----------------------------------------------------------------//
+// The client home page: a feed of live gigs with category filters, search, load more and the gig details panel.
+export default function ExplorePage()
+{
   const [params, setParams] = useSearchParams();
   const category = params.get('category') || '';
   const q = params.get('q') || '';
@@ -93,20 +115,28 @@ export default function ExplorePage() {
   const [error, setError] = useState(null);
 
   const load = useCallback(
-    async (page) => {
+    async (page) =>
+    {
       setStatus(page === 1 ? 'loading' : 'more');
       setError(null);
-      try {
+
+      try
+      {
         const res = await gigsApi.list({ category: category || undefined, q: q || undefined, page, pageSize: PAGE_SIZE });
-        setState((s) => ({
+
+        setState((s) =>
+        ({
           gigs: page === 1 ? res.gigs : [...s.gigs, ...res.gigs],
           total: res.total,
           page: res.page,
           hasMore: res.hasMore,
           facets: res.facets,
         }));
+
         setStatus('ready');
-      } catch (err) {
+      }
+      catch (err)
+      {
         setError(err);
         setStatus('error');
       }
@@ -114,31 +144,42 @@ export default function ExplorePage() {
     [category, q],
   );
 
-  useEffect(() => {
+  useEffect(() =>
+  {
     load(1);
   }, [load]);
 
-  /** Builds a link to /explore with some params changed (null removes one). */
+  // Builds a link to /explore with some params changed (null removes one).
   const linkFor = useCallback(
-    (changes) => {
+    (changes) =>
+    {
       const next = new URLSearchParams(params);
       Object.entries(changes).forEach(([k, v]) => (v === null || v === undefined || v === '' ? next.delete(k) : next.set(k, v)));
-      if ('category' in changes || 'q' in changes) next.delete('gig');
+
+      if ('category' in changes || 'q' in changes)
+        next.delete('gig');
+
       const s = next.toString();
       return `/explore${s ? `?${s}` : ''}`;
     },
     [params],
   );
 
-  const setCategory = (slug) => {
+  const setCategory = (slug) =>
+  {
     const next = new URLSearchParams(params);
-    if (slug) next.set('category', slug);
-    else next.delete('category');
+
+    if (slug)
+      next.set('category', slug);
+    else
+      next.delete('category');
+
     next.delete('gig');
     setParams(next);
   };
 
-  const closePanel = () => {
+  const closePanel = () =>
+  {
     const next = new URLSearchParams(params);
     next.delete('gig');
     setParams(next, { replace: true });
@@ -146,6 +187,7 @@ export default function ExplorePage() {
 
   const activeCategory = category ? getCategory(category) : null;
   const panelInline = Boolean(openId) && wide;
+
   const countLabel = activeCategory
     ? `${pluralise(state.total, 'gig')} in ${activeCategory.label}`
     : q
@@ -218,3 +260,5 @@ export default function ExplorePage() {
     </div>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

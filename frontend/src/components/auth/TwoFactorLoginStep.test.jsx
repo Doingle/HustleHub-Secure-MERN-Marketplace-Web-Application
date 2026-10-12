@@ -7,49 +7,22 @@ import { screen } from '@testing-library/react';
 import { ApiError, authApi, tokenStore, twoFactorApi } from '../../api';
 import { TEST_USERS, loginReply, renderApp, stubApi } from '../../test/renderApp';
 
-<<<<<<< Updated upstream
-// ----------------------------------------------------------------//
-// Undo spies and log out after each test.
-afterEach(() =>
-{
-=======
 const EMAIL = TEST_USERS.client.email;
 const PASSWORD = 'a-test-password';
 const NO_GIGS = { gigs: [], total: 0, page: 1, pageSize: 16, hasMore: false };
 
 
 
-<<<<<<< Updated upstream
-afterEach(() => {
-=======
 // ----------------------------------------------------------------//
 // Undo spies, put fetch back and log out after each test.
 afterEach(() =>
 {
->>>>>>> Stashed changes
->>>>>>> Stashed changes
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   tokenStore.clear();
 });
 
-<<<<<<< Updated upstream
 
-
-// ----------------------------------------------------------------//
-// Tests the second login step: entering a code, a wrong code, going back and forced first-time setup.
-describe('TwoFactorLoginStep', () =>
-{
-  it('asks for a code after the password and logs in once it is accepted', async () =>
-  {
-=======
-<<<<<<< Updated upstream
-describe('TwoFactorLoginStep', () => {
-  it('asks for a code after the password and logs in once it is accepted', async () => {
->>>>>>> Stashed changes
-    const real = await authApi.login(DEMO.client, DEMO.password);
-    tokenStore.clear();
-=======
 
 
 // ----------------------------------------------------------------//
@@ -60,7 +33,6 @@ describe('TwoFactorLoginStep', () =>
   {
     const real = loginReply('client');
     stubApi({ 'GET /gigs': NO_GIGS });
->>>>>>> Stashed changes
 
     vi.spyOn(authApi, 'login').mockResolvedValue(
     {
@@ -137,21 +109,10 @@ describe('TwoFactorLoginStep', () =>
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
   });
 
-<<<<<<< Updated upstream
-  it('walks a required role through setup before the first session', async () =>
-  {
-=======
-<<<<<<< Updated upstream
-  it('walks a required role through setup before the first session', async () => {
->>>>>>> Stashed changes
-    const real = await authApi.login(DEMO.client, DEMO.password);
-    tokenStore.clear();
-=======
   it('walks a required role through setup before the first session', async () =>
   {
     const real = loginReply('client');
     stubApi({ 'GET /gigs': NO_GIGS });
->>>>>>> Stashed changes
 
     vi.spyOn(authApi, 'login').mockResolvedValue(
     {

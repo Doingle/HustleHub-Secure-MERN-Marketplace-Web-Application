@@ -633,7 +633,7 @@ Runs the Vitest suite (component rendering, form input and submission, and API c
 
 ## Video Demonstration
 
-- This needs updating for p2 @Dylan!!!
+- https://youtu.be/AMx83iDjQBk
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

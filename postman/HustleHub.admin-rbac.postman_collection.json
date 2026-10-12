@@ -501,6 +501,418 @@
       ]
     },
     {
+      "name": "1b. Half finished (2FA) tokens are never sessions",
+      "description": "A token issued for an UNFINISHED step (password right, 2FA code still to come) carries a purpose claim and must never open a protected route, even though its signature is valid and the user is real. These requests sign tokens with the test server's secret (jwtSecret, set by the runner) so the ONLY thing wrong with them is the purpose claim. The two controls prove the hand-built tokens are valid, otherwise a 401 could just mean a bad signature.",
+      "item": [
+        {
+          "name": "Control: validly signed token without a purpose is accepted (client) -> 200",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cjs = require(\"crypto-js\");",
+                  "const secret = pm.environment.get(\"jwtSecret\");",
+                  "if (!secret) { pm.environment.set(\"forgedToken\", \"\"); return; }",
+                  "const url = (b64) => b64.replace(/=+$/, \"\").replace(/\\+/g, \"-\").replace(/\\//g, \"_\");",
+                  "const enc = (obj) => url(cjs.enc.Base64.stringify(cjs.enc.Utf8.parse(JSON.stringify(obj))));",
+                  "const now = Math.floor(Date.now() / 1000);",
+                  "const claims = Object.assign({ id: pm.environment.get(\"clientId\"), iat: now, exp: now + 300 }, {\"role\":\"client\"});",
+                  "const unsigned = enc({ alg: \"HS256\", typ: \"JWT\" }) + \".\" + enc(claims);",
+                  "const signature = url(cjs.HmacSHA256(unsigned, secret).toString(cjs.enc.Base64));",
+                  "pm.environment.set(\"forgedToken\", unsigned + \".\" + signature);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"jwtSecret\")) {",
+                  "  pm.test.skip(\"Needs the jwtSecret environment variable (the runner sets it)\");",
+                  "} else {",
+                  "  pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "  pm.test(\"Request was authenticated (proves the hand-built token is valid)\", () => pm.expect(pm.response.json()).to.not.have.property(\"error\"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{forgedToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Control: validly signed token without a purpose is accepted (admin) -> 200",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cjs = require(\"crypto-js\");",
+                  "const secret = pm.environment.get(\"jwtSecret\");",
+                  "if (!secret) { pm.environment.set(\"forgedToken\", \"\"); return; }",
+                  "const url = (b64) => b64.replace(/=+$/, \"\").replace(/\\+/g, \"-\").replace(/\\//g, \"_\");",
+                  "const enc = (obj) => url(cjs.enc.Base64.stringify(cjs.enc.Utf8.parse(JSON.stringify(obj))));",
+                  "const now = Math.floor(Date.now() / 1000);",
+                  "const claims = Object.assign({ id: pm.environment.get(\"adminId\"), iat: now, exp: now + 300 }, {\"role\":\"admin\"});",
+                  "const unsigned = enc({ alg: \"HS256\", typ: \"JWT\" }) + \".\" + enc(claims);",
+                  "const signature = url(cjs.HmacSHA256(unsigned, secret).toString(cjs.enc.Base64));",
+                  "pm.environment.set(\"forgedToken\", unsigned + \".\" + signature);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"jwtSecret\")) {",
+                  "  pm.test.skip(\"Needs the jwtSecret environment variable (the runner sets it)\");",
+                  "} else {",
+                  "  pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "  pm.test(\"Request was authenticated (proves the hand-built token is valid)\", () => pm.expect(pm.response.json()).to.not.have.property(\"error\"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{forgedToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pending 2FA token for the client -> 401",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cjs = require(\"crypto-js\");",
+                  "const secret = pm.environment.get(\"jwtSecret\");",
+                  "if (!secret) { pm.environment.set(\"forgedToken\", \"\"); return; }",
+                  "const url = (b64) => b64.replace(/=+$/, \"\").replace(/\\+/g, \"-\").replace(/\\//g, \"_\");",
+                  "const enc = (obj) => url(cjs.enc.Base64.stringify(cjs.enc.Utf8.parse(JSON.stringify(obj))));",
+                  "const now = Math.floor(Date.now() / 1000);",
+                  "const claims = Object.assign({ id: pm.environment.get(\"clientId\"), iat: now, exp: now + 300 }, {\"purpose\":\"2fa\"});",
+                  "const unsigned = enc({ alg: \"HS256\", typ: \"JWT\" }) + \".\" + enc(claims);",
+                  "const signature = url(cjs.HmacSHA256(unsigned, secret).toString(cjs.enc.Base64));",
+                  "pm.environment.set(\"forgedToken\", unsigned + \".\" + signature);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"jwtSecret\")) {",
+                  "  pm.test.skip(\"Needs the jwtSecret environment variable (the runner sets it)\");",
+                  "} else {",
+                  "  pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));",
+                  "  pm.test(\"Refused with a generic message and no details\", () => { const b = pm.response.json(); pm.expect(b.error).to.be.a(\"string\"); pm.expect(Object.keys(b)).to.eql([\"error\"]); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{forgedToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pending 2FA token for the ADMIN cannot reach admin routes -> 401",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cjs = require(\"crypto-js\");",
+                  "const secret = pm.environment.get(\"jwtSecret\");",
+                  "if (!secret) { pm.environment.set(\"forgedToken\", \"\"); return; }",
+                  "const url = (b64) => b64.replace(/=+$/, \"\").replace(/\\+/g, \"-\").replace(/\\//g, \"_\");",
+                  "const enc = (obj) => url(cjs.enc.Base64.stringify(cjs.enc.Utf8.parse(JSON.stringify(obj))));",
+                  "const now = Math.floor(Date.now() / 1000);",
+                  "const claims = Object.assign({ id: pm.environment.get(\"adminId\"), iat: now, exp: now + 300 }, {\"purpose\":\"2fa\"});",
+                  "const unsigned = enc({ alg: \"HS256\", typ: \"JWT\" }) + \".\" + enc(claims);",
+                  "const signature = url(cjs.HmacSHA256(unsigned, secret).toString(cjs.enc.Base64));",
+                  "pm.environment.set(\"forgedToken\", unsigned + \".\" + signature);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"jwtSecret\")) {",
+                  "  pm.test.skip(\"Needs the jwtSecret environment variable (the runner sets it)\");",
+                  "} else {",
+                  "  pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));",
+                  "  pm.test(\"Refused with a generic message and no details\", () => { const b = pm.response.json(); pm.expect(b.error).to.be.a(\"string\"); pm.expect(Object.keys(b)).to.eql([\"error\"]); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{forgedToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pending token with a role=admin claim added cannot escalate -> 401",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cjs = require(\"crypto-js\");",
+                  "const secret = pm.environment.get(\"jwtSecret\");",
+                  "if (!secret) { pm.environment.set(\"forgedToken\", \"\"); return; }",
+                  "const url = (b64) => b64.replace(/=+$/, \"\").replace(/\\+/g, \"-\").replace(/\\//g, \"_\");",
+                  "const enc = (obj) => url(cjs.enc.Base64.stringify(cjs.enc.Utf8.parse(JSON.stringify(obj))));",
+                  "const now = Math.floor(Date.now() / 1000);",
+                  "const claims = Object.assign({ id: pm.environment.get(\"clientId\"), iat: now, exp: now + 300 }, {\"role\":\"admin\",\"purpose\":\"2fa\"});",
+                  "const unsigned = enc({ alg: \"HS256\", typ: \"JWT\" }) + \".\" + enc(claims);",
+                  "const signature = url(cjs.HmacSHA256(unsigned, secret).toString(cjs.enc.Base64));",
+                  "pm.environment.set(\"forgedToken\", unsigned + \".\" + signature);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"jwtSecret\")) {",
+                  "  pm.test.skip(\"Needs the jwtSecret environment variable (the runner sets it)\");",
+                  "} else {",
+                  "  pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));",
+                  "  pm.test(\"Refused with a generic message and no details\", () => { const b = pm.response.json(); pm.expect(b.error).to.be.a(\"string\"); pm.expect(Object.keys(b)).to.eql([\"error\"]); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{forgedToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Empty purpose claim is still a pending token -> 401",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cjs = require(\"crypto-js\");",
+                  "const secret = pm.environment.get(\"jwtSecret\");",
+                  "if (!secret) { pm.environment.set(\"forgedToken\", \"\"); return; }",
+                  "const url = (b64) => b64.replace(/=+$/, \"\").replace(/\\+/g, \"-\").replace(/\\//g, \"_\");",
+                  "const enc = (obj) => url(cjs.enc.Base64.stringify(cjs.enc.Utf8.parse(JSON.stringify(obj))));",
+                  "const now = Math.floor(Date.now() / 1000);",
+                  "const claims = Object.assign({ id: pm.environment.get(\"adminId\"), iat: now, exp: now + 300 }, {\"role\":\"admin\",\"purpose\":\"\"});",
+                  "const unsigned = enc({ alg: \"HS256\", typ: \"JWT\" }) + \".\" + enc(claims);",
+                  "const signature = url(cjs.HmacSHA256(unsigned, secret).toString(cjs.enc.Base64));",
+                  "pm.environment.set(\"forgedToken\", unsigned + \".\" + signature);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"jwtSecret\")) {",
+                  "  pm.test.skip(\"Needs the jwtSecret environment variable (the runner sets it)\");",
+                  "} else {",
+                  "  pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));",
+                  "  pm.test(\"Refused with a generic message and no details\", () => { const b = pm.response.json(); pm.expect(b.error).to.be.a(\"string\"); pm.expect(Object.keys(b)).to.eql([\"error\"]); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{forgedToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Null purpose claim is still a pending token -> 401",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cjs = require(\"crypto-js\");",
+                  "const secret = pm.environment.get(\"jwtSecret\");",
+                  "if (!secret) { pm.environment.set(\"forgedToken\", \"\"); return; }",
+                  "const url = (b64) => b64.replace(/=+$/, \"\").replace(/\\+/g, \"-\").replace(/\\//g, \"_\");",
+                  "const enc = (obj) => url(cjs.enc.Base64.stringify(cjs.enc.Utf8.parse(JSON.stringify(obj))));",
+                  "const now = Math.floor(Date.now() / 1000);",
+                  "const claims = Object.assign({ id: pm.environment.get(\"adminId\"), iat: now, exp: now + 300 }, {\"role\":\"admin\",\"purpose\":null});",
+                  "const unsigned = enc({ alg: \"HS256\", typ: \"JWT\" }) + \".\" + enc(claims);",
+                  "const signature = url(cjs.HmacSHA256(unsigned, secret).toString(cjs.enc.Base64));",
+                  "pm.environment.set(\"forgedToken\", unsigned + \".\" + signature);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"jwtSecret\")) {",
+                  "  pm.test.skip(\"Needs the jwtSecret environment variable (the runner sets it)\");",
+                  "} else {",
+                  "  pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));",
+                  "  pm.test(\"Refused with a generic message and no details\", () => { const b = pm.response.json(); pm.expect(b.error).to.be.a(\"string\"); pm.expect(Object.keys(b)).to.eql([\"error\"]); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{forgedToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "2. Admin access control (RBAC)",
       "description": "client / freelancer / no token are all refused on admin routes; only the admin role gets through.",
       "item": [

@@ -320,6 +320,18 @@ Every account has exactly one role, stored on the user record and re-checked on 
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
+### Tokens for unfinished steps (2FA)
+A login that still needs a second step must never work as a signed-in session, otherwise the second factor could be skipped by simply using the first token. The 2FA flow itself is described in [Two Factor Authentication](#two-factor-authentication). The access control side is two layers deep:
+
+| Layer | What it does |
+|---|---|
+| Separate signing key | A pending token (`purpose: mfa_pending`, 5 minutes) is signed with a key derived from `JWT_SECRET`, not with the session key, so verifying it as a session fails with "invalid signature" |
+| Purpose claim check | `requireAuth` also refuses any token that carries a `purpose` claim, even an empty or null one and even if it was signed with the session key, before it touches the database |
+
+* A pending token for an admin account cannot reach an admin route, and adding `role: admin` to the claims does not change that.
+* Only HS256 tokens are accepted, so the signing algorithm cannot be swapped.
+* Proof: `npm run test:unit` (no database needed) and the Newman folder "1b. Half finished (2FA) tokens are never sessions", which signs real tokens for real users so the only difference is the claim. Two Factor cases 11 to 13 in the Part 1 collection cover the real pending token.
+
 ## Admin API
 All routes under `/api/admin` require an admin session. Responses never include password hashes, and email addresses are masked (`jan••••@example.com`) so an admin can tell accounts apart without full addresses reaching the browser.
 
@@ -581,11 +593,31 @@ This starts its own server and throwaway database, seeds an admin with a random 
 | Suite | Collection | What it proves |
 |---|---|---|
 | `part1-auth` | `HustleHub.postman_collection.json` | Registration, login, validation, sanitisation, gigs, bookings, transactions, income |
-| `admin-rbac-security` | `HustleHub.admin-rbac.postman_collection.json` | Role denials on every admin endpoint, token tampering, suspension and lock-out, cut calculations, reports and takedowns, refunds, security headers, CSP and CORS |
+| `admin-rbac-security` | `HustleHub.admin-rbac.postman_collection.json` | Role denials on every admin endpoint, token tampering, half-finished (2FA) tokens refused, suspension and lock-out, cut calculations, reports and takedowns, refunds, security headers, CSP and CORS |
 | `currency` | `HustleHub.currency.postman_collection.json` | Display currency: authentication required, the rates endpoint, saving a preference, strict rejection of invalid input, nothing leaked from the rate provider |
 | `rate-limiting` | `HustleHub.rate-limit.postman_collection.json` | Register, login and currency limits, successful logins not counted, `429` body and headers (run against a server started with low limits) |
 
 By default the test server has no exchange rate key, so the rates endpoint is expected to answer `503` and a run never calls the rate provider. To check the real `200` response, put `FREECURRENCY_API_KEY` and `NEWMAN_CURRENCY_LIVE=true` in `backend/.env`, then run `npm run test:api` (one provider call, the rates are cached). The process exits non-zero if any assertion fails. HTML, JSON and JUnit reports are written to `backend/reports/newman/`.
+
+### Test evidence
+**Newman, the whole suite (`npm run test:api`)**
+
+![Newman summary: all four suites pass with 0 failed assertions](images/newman-summary.png)
+
+All four suites pass: 119 + 104 + 38 + 23 = **284 requests** and 158 + 195 + 76 + 36 = **465 assertions**, with **0 failed**. The reports for each suite are written to `backend/reports/newman/`.
+
+**Postman Desktop, the Part 1 collection**
+
+![Postman Runner results for the HustleHub+ API collection: 158 tests, 0 errors](images/postman-runner-part1.png)
+
+The same collection run in the Postman Runner against the **HustleHub+ Local** environment: 1 iteration, **158 tests**, **0 errors**, finished in about 12 seconds. The count matches the 158 assertions Newman reports for `part1-auth`, so the two tools agree.
+
+### Backend unit tests
+```bash
+cd backend
+npm run test:unit
+```
+Uses Node's built-in test runner, so there is nothing to install and no database or server is needed. Covers the token rules above: session tokens accepted, pending, forged, unsigned, expired and wrong-algorithm tokens refused.
 
 ### Frontend tests
 ```bash

@@ -1,26 +1,34 @@
 {
-  "ranAt": "2026-10-11T08:27:32.780Z",
+  "ranAt": "2026-10-12T07:30:08.930Z",
   "results": [
     {
       "suite": "part1-auth",
-      "requests": 98,
-      "assertions": 117,
+      "requests": 119,
+      "assertions": 158,
       "failedAssertions": 0,
       "failedRequests": 0,
       "errors": 0
     },
     {
       "suite": "admin-rbac-security",
-      "requests": 97,
-      "assertions": 181,
+      "requests": 104,
+      "assertions": 195,
+      "failedAssertions": 0,
+      "failedRequests": 0,
+      "errors": 0
+    },
+    {
+      "suite": "currency",
+      "requests": 38,
+      "assertions": 76,
       "failedAssertions": 0,
       "failedRequests": 0,
       "errors": 0
     },
     {
       "suite": "rate-limiting",
-      "requests": 13,
-      "assertions": 21,
+      "requests": 23,
+      "assertions": 36,
       "failedAssertions": 0,
       "failedRequests": 0,
       "errors": 0

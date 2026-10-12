@@ -28,8 +28,7 @@ const FILTERS = [
 
 // ----------------------------------------------------------------//
 // One headline figure (label and amount) at the top of the page.
-function Stat({ label, value })
-{
+function Stat({ label, value }) {
   return (
     <div className="stat">
       <p className="stat__label">{label}</p>
@@ -44,8 +43,7 @@ function Stat({ label, value })
 
 // ----------------------------------------------------------------//
 // Shown to a freelancer who has no bookings yet.
-function NoBookings()
-{
+function NoBookings() {
   return (
     <div className="no-bookings">
       <div className="no-bookings__art" aria-hidden="true">
@@ -77,8 +75,7 @@ function NoBookings()
 
 // ----------------------------------------------------------------//
 // The freelancer's income: earnings after the HustleHub+ fee and the bookings they have received, with receipts.
-export default function IncomePage()
-{
+export default function IncomePage() {
   const { data, error, loading, reload } = useApi(() => bookingsApi.received(), []);
   const [filter, setFilter] = useState('all');
   const [receipt, setReceipt] = useState(null);
@@ -164,9 +161,9 @@ export default function IncomePage()
                           type="button"
                           className="mono txn-link"
                           onClick={() => setReceipt(b)}
-                          aria-label={`Open receipt for transaction ${b.transaction?.id}`}
+                          aria-label={`Open receipt for transaction ${b.transaction?.reference ?? b.transaction?.id}`}
                         >
-                          {b.transaction?.id}
+                          {b.transaction?.reference ?? b.transaction?.id}
                         </button>
                       </td>
                       <td data-label="Status">

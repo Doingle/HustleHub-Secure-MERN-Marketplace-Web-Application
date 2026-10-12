@@ -13,8 +13,7 @@ import { StatusBadge } from '../ui/StatusBadge';
 
 // ----------------------------------------------------------------//
 // viewer="freelancer" also shows the HustleHub+ fee and what the freelancer received.
-export function Receipt({ booking, showStatus, viewer = 'client' })
-{
+export function Receipt({ booking, showStatus, viewer = 'client' }) {
   const t = booking.transaction;
   const split = bookingSplit(booking);
 
@@ -23,11 +22,11 @@ export function Receipt({ booking, showStatus, viewer = 'client' })
       <div className="receipt__title">Receipt</div>
       <div className="receipt__row">
         <dt>Transaction</dt>
-        <dd className="mono receipt__id">{t?.id ?? '—'}</dd>
+        <dd className="mono receipt__id">{t?.reference ?? t?.id ?? '—'}</dd>
       </div>
       <div className="receipt__row">
         <dt>Booking</dt>
-        <dd className="mono receipt__id">{booking.id}</dd>
+        <dd className="mono receipt__id">{booking.reference ?? booking.id}</dd>
       </div>
       <div className="receipt__row">
         <dt>From → to</dt>
@@ -88,8 +87,7 @@ export function Receipt({ booking, showStatus, viewer = 'client' })
 // ----------------------------------------------------------------//
 // variant="confirmed" — straight after booking ("Booking confirmed").
 // variant="receipt"   — opened later from My bookings or Bookings & income.
-export function ReceiptModal({ booking, variant = 'receipt', viewer = 'client', onClose, onViewBookings })
-{
+export function ReceiptModal({ booking, variant = 'receipt', viewer = 'client', onClose, onViewBookings }) {
   const titleId = useId();
   const descId = useId();
   const confirmed = variant === 'confirmed';

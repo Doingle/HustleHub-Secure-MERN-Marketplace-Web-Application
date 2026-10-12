@@ -592,7 +592,9 @@ By default the test server has no exchange rate key, so the rates endpoint is ex
 cd frontend
 npm test
 ```
-[View the Frontend Testing Screenshots )](FrontendTests/TestsPassed.png)
+[View the Frontend Testing Screenshots](FrontendTests/TestsPassed.png)
+
+
 Runs the Vitest suite (component rendering, form input and submission, and API client behaviour).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>

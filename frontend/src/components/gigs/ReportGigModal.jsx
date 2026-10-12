@@ -1,3 +1,7 @@
+//-----------------------------------------------------------
+//ReportGigModal.jsx
+//-----------------------------------------------------------
+
 import { useId, useState } from 'react';
 import { CircleAlert } from 'lucide-react';
 import { gigsApi } from '../../api';
@@ -8,7 +12,12 @@ import { Modal, ModalClose } from '../ui/Modal';
 
 const REASONS = ['Misleading claims', 'Academic dishonesty', 'Spam or scam', 'Offensive content', 'Something else'];
 
-export function ReportGigModal({ gig, onClose }) {
+
+
+// ----------------------------------------------------------------//
+// Dialog for reporting a gig to the admins, with a reason and optional details.
+export function ReportGigModal({ gig, onClose })
+{
   const titleId = useId();
   const toast = useToast();
   const [reason, setReason] = useState('');
@@ -16,19 +25,27 @@ export function ReportGigModal({ gig, onClose }) {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  async function onSubmit(e) {
+  async function onSubmit(e)
+  {
     e.preventDefault();
-    if (!reason) {
+
+    if (!reason)
+    {
       setError('Choose a reason.');
       return;
     }
+
     setSubmitting(true);
     setError('');
-    try {
+
+    try
+    {
       await gigsApi.report(gig.id, { reason, details: stripHtml(details).trim() });
       toast.show('Thanks — an admin will review this gig.', { tone: 'success' });
       onClose();
-    } catch (err) {
+    }
+    catch (err)
+    {
       setError(err.message);
       setSubmitting(false);
     }
@@ -83,3 +100,5 @@ export function ReportGigModal({ gig, onClose }) {
     </Modal>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

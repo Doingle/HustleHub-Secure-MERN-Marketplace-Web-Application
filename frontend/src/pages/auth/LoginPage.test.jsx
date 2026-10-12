@@ -1,3 +1,7 @@
+//-----------------------------------------------------------
+//LoginPage.test.jsx
+//-----------------------------------------------------------
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import { tokenStore } from '../../api';
@@ -5,19 +9,35 @@ import { TEST_USERS, loginAs, loginReply, renderApp, stubApi } from '../../test/
 
 const NO_GIGS = { gigs: [], total: 0, page: 1, pageSize: 16, hasMore: false };
 
-async function logIn(user, role) {
+
+
+// ----------------------------------------------------------------//
+// Fills in and submits the login form as the test account for a role.
+async function logIn(user, role)
+{
   await user.type(await screen.findByLabelText('Email'), TEST_USERS[role].email);
   await user.type(screen.getByLabelText('Password'), 'a-test-password');
   await user.click(screen.getByRole('button', { name: 'Log in' }));
 }
 
-afterEach(() => {
+
+
+// ----------------------------------------------------------------//
+// Put fetch back and log out after each test.
+afterEach(() =>
+{
   vi.unstubAllGlobals();
   tokenStore.clear();
 });
 
-describe('LoginPage', () => {
-  it('renders the login form', () => {
+
+
+// ----------------------------------------------------------------//
+// Tests the login form, its error messages and where each role lands after logging in.
+describe('LoginPage', () =>
+{
+  it('renders the login form', () =>
+  {
     renderApp('/login');
     expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument();
     expect(screen.getByLabelText('Email')).toBeInTheDocument();
@@ -25,7 +45,8 @@ describe('LoginPage', () => {
     expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/register');
   });
 
-  it('flags an incomplete email address before calling the API', async () => {
+  it('flags an incomplete email address before calling the API', async () =>
+  {
     const calls = stubApi();
     const { user } = renderApp('/login');
     await user.type(screen.getByLabelText('Email'), 'nomsa@');
@@ -37,7 +58,8 @@ describe('LoginPage', () => {
     expect(calls).toHaveLength(0);
   });
 
-  it('shows the same generic message for a wrong password', async () => {
+  it('shows the same generic message for a wrong password', async () =>
+  {
     stubApi({ 'POST /auth/login': [401, { error: 'Wrong email or password' }] });
     const { user } = renderApp('/login');
     await logIn(user, 'client');
@@ -47,7 +69,8 @@ describe('LoginPage', () => {
     expect(screen.getByLabelText('Password')).toHaveValue('');
   });
 
-  it('toggles password visibility', async () => {
+  it('toggles password visibility', async () =>
+  {
     const { user } = renderApp('/login');
     const password = screen.getByLabelText('Password');
     expect(password).toHaveAttribute('type', 'password');
@@ -55,7 +78,8 @@ describe('LoginPage', () => {
     expect(password).toHaveAttribute('type', 'text');
   });
 
-  it('logs a client in and sends them to Explore', async () => {
+  it('logs a client in and sends them to Explore', async () =>
+  {
     stubApi({ 'POST /auth/login': loginReply('client'), 'GET /gigs': NO_GIGS });
     const { user } = renderApp('/login');
     await logIn(user, 'client');
@@ -64,7 +88,8 @@ describe('LoginPage', () => {
     expect(tokenStore.getToken()).toBe(loginReply('client').token);
   });
 
-  it("ignores a return path that belongs to another role's pages", async () => {
+  it("ignores a return path that belongs to another role's pages", async () =>
+  {
     stubApi({ 'POST /auth/login': loginReply('client'), 'GET /gigs': NO_GIGS });
     const { user } = renderApp(`/login?next=${encodeURIComponent('/freelancer/gigs')}`);
     await logIn(user, 'client');
@@ -73,7 +98,8 @@ describe('LoginPage', () => {
     expect(screen.queryByText(/This page is for/)).not.toBeInTheDocument();
   });
 
-  it('logging out and back in as a different role lands on that role’s home page', async () => {
+  it('logging out and back in as a different role lands on that role’s home page', async () =>
+  {
     stubApi({ 'POST /auth/login': loginReply('client'), 'GET /gigs': NO_GIGS });
     loginAs('freelancer');
     const { user, container } = renderApp('/freelancer/income');
@@ -88,3 +114,5 @@ describe('LoginPage', () => {
     expect(screen.queryByText(/This page is for/)).not.toBeInTheDocument();
   });
 });
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

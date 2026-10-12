@@ -1,12 +1,17 @@
+//-----------------------------------------------------------
+//client.js
+//-----------------------------------------------------------
+
 import { config } from '../config';
 import { tokenStore } from './tokenStore';
 
-/**
- * Every error thrown by the API layer is an ApiError. Components only ever need `status`, `message` and, for 400s,
- * `details` (Zod issues: [{ path: ['email'], message: '...' }]).
- */
-export class ApiError extends Error {
-  constructor({ status, message, details = [], retryAfter = null, requestId = null }) {
+// ----------------------------------------------------------------//
+// Every error thrown by the API layer is an ApiError. Components only ever need `status`, `message` and, for 400s,
+// `details` (Zod issues: [{ path: ['email'], message: '...' }]).
+export class ApiError extends Error
+{
+  constructor({ status, message, details = [], retryAfter = null, requestId = null })
+  {
     super(message);
     this.name = 'ApiError';
     this.status = status;
@@ -15,16 +20,23 @@ export class ApiError extends Error {
     this.requestId = requestId; // shown to users on 500s as ERR-xxxx
   }
 
-  get isNetworkError() {
+  get isNetworkError()
+  {
     return this.status === 0;
   }
 
-  get isServerError() {
+  get isServerError()
+  {
     return this.status === 0 || this.status >= 500;
   }
 }
 
-const DEFAULT_MESSAGES = {
+
+
+/**=========================================================================**/
+// Default messages for common HTTP status codes. The server may send a more specific message in the response body.
+const DEFAULT_MESSAGES =
+{
   0: "We couldn't reach the server. Check your connection and try again.",
   400: 'Some of the details need fixing.',
   401: 'Your session has ended. Log in again to continue.',
@@ -37,20 +49,35 @@ const DEFAULT_MESSAGES = {
 
 let unauthorizedHandler = null;
 
-export function setUnauthorizedHandler(fn) {
+
+
+// ----------------------------------------------------------------//
+// Set a function to be called when a request returns 401 Unauthorized while the user is logged in.
+export function setUnauthorizedHandler(fn)
+{
   unauthorizedHandler = fn;
 }
 
-async function fetchTransport({ method, path, body, token, signal }) {
+
+
+// ----------------------------------------------------------------//
+// The transport function that talks to the real backend server. Returns the status, headers and parsed JSON body.
+async function fetchTransport({ method, path, body, token, signal })
+{
   const headers = { Accept: 'application/json' };
   let payload;
-  if (body !== undefined) {
+
+  if (body !== undefined)
+  {
     headers['Content-Type'] = 'application/json';
     payload = JSON.stringify(body);
   }
-  if (token) headers.Authorization = `Bearer ${token}`;
 
-  const res = await fetch(`${config.apiBaseUrl}${path}`, {
+  if (token)
+    headers.Authorization = `Bearer ${token}`;
+
+  const res = await fetch(`${config.apiBaseUrl}${path}`,
+  {
     method,
     headers,
     body: payload,
@@ -60,42 +87,73 @@ async function fetchTransport({ method, path, body, token, signal }) {
 
   const text = await res.text();
   let data = null;
-  if (text) {
-    try {
+
+  if (text)
+  {
+    try
+    {
       data = JSON.parse(text);
-    } catch {
+    }
+    catch
+    {
       data = null;
     }
   }
+
   return { status: res.status, headers: res.headers, data };
 }
 
-function parseRetryAfter(headers) {
+
+
+// ----------------------------------------------------------------//
+// Returns the number of seconds to wait before retrying, or null if not specified.
+function parseRetryAfter(headers)
+{
   const raw = headers?.get?.('Retry-After') ?? headers?.get?.('RateLimit-Reset');
-  if (!raw) return null;
+
+  if (!raw)
+    return null;
+
   const seconds = Number(raw);
-  if (Number.isFinite(seconds)) return seconds;
+
+  if (Number.isFinite(seconds))
+    return seconds;
+
   const date = Date.parse(raw);
   return Number.isFinite(date) ? Math.max(0, Math.round((date - Date.now()) / 1000)) : null;
 }
 
-export async function request(path, { method = 'GET', body, auth = true, signal, token: tokenOverride } = {}) {
+
+
+// ----------------------------------------------------------------//
+// Makes an HTTP request to the backend and returns the parsed JSON response, or throws an ApiError.
+export async function request(path, { method = 'GET', body, auth = true, signal, token: tokenOverride } = {})
+{
   // A pending 2FA token is passed in directly and never comes from the session store.
   const token = tokenOverride || (auth ? tokenStore.getToken() : null);
   let response;
 
-  try {
+  try
+  {
     response = await fetchTransport({ method, path, body, token, signal });
-  } catch (err) {
-    if (err?.name === 'AbortError') throw err;
+  }
+  catch (err)
+  {
+    if (err?.name === 'AbortError')
+      throw err;
+
     throw new ApiError({ status: 0, message: DEFAULT_MESSAGES[0] });
   }
 
   const { status, headers, data } = response;
-  if (status >= 200 && status < 300) return data;
+
+  if (status >= 200 && status < 300)
+    return data;
 
   const serverMessage = data?.error || data?.message;
-  const error = new ApiError({
+
+  const error = new ApiError
+  ({
     status,
     message: status < 500 && serverMessage ? serverMessage : DEFAULT_MESSAGES[status] || DEFAULT_MESSAGES[500],
     details: Array.isArray(data?.details) ? data.details : [],
@@ -104,15 +162,28 @@ export async function request(path, { method = 'GET', body, auth = true, signal,
   });
 
   // A rejected pending token is a wrong or expired code step and not an ended session.
-  if (status === 401 && token && !tokenOverride && unauthorizedHandler) unauthorizedHandler(error);
+  if (status === 401 && token && !tokenOverride && unauthorizedHandler)
+    unauthorizedHandler(error);
+
   throw error;
 }
 
-export function toQuery(params = {}) {
+
+
+// ----------------------------------------------------------------//
+// Converts an object of key/value pairs into a query string, skipping undefined/null/empty values.
+export function toQuery(params = {})
+{
   const qs = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== null && value !== '') qs.set(key, String(value));
+
+  for (const [key, value] of Object.entries(params))
+  {
+    if (value !== undefined && value !== null && value !== '')
+      qs.set(key, String(value));
   }
+
   const s = qs.toString();
   return s ? `?${s}` : '';
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

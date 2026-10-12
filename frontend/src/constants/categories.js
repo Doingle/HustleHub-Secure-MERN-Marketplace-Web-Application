@@ -1,5 +1,10 @@
+//-----------------------------------------------------------
+//categories.js
+//-----------------------------------------------------------
+
 import { BookOpen, Camera, Code, FileText, Megaphone, Mic, PenTool, SquarePlay } from 'lucide-react';
 
+/**=========================================================================**/
 // Each category has a pastel cover colour (shown while images load or when a gig has
 // no cover yet) and a line icon, matching the placeholders in the UI spec.
 export const CATEGORIES = [
@@ -17,10 +22,18 @@ const BY_SLUG = Object.fromEntries(CATEGORIES.map((c) => [c.slug, c]));
 
 const FALLBACK = { slug: 'other', label: 'Other', color: '#eeedea', icon: FileText };
 
-export function getCategory(slug) {
+
+
+// ----------------------------------------------------------------//
+// Looks up a category by its slug, falling back to "Other".
+export function getCategory(slug)
+{
   return BY_SLUG[slug] || FALLBACK;
 }
 
+
+
+/**=========================================================================**/
 // Suggest related categories for an empty search ("drone mapping" → Photography, Video).
 const KEYWORD_HINTS = [
   [/drone|video|film|camera|edit|reel|youtube|motion/, ['photography', 'video-animation']],
@@ -33,8 +46,15 @@ const KEYWORD_HINTS = [
   [/tutor|math|lesson|teach|exam|study/, ['tutoring', 'writing']],
 ];
 
-export function relatedCategories(query = '', fallback = ['design', 'development']) {
+
+
+// ----------------------------------------------------------------//
+// Suggests categories related to a search phrase, for the empty search state.
+export function relatedCategories(query = '', fallback = ['design', 'development'])
+{
   const q = query.toLowerCase();
   const match = KEYWORD_HINTS.find(([re]) => re.test(q));
   return (match ? match[1] : fallback).map(getCategory);
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

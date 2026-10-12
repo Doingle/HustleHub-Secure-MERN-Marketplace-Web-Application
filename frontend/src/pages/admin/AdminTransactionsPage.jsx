@@ -1,3 +1,7 @@
+//-----------------------------------------------------------
+//AdminTransactionsPage.jsx
+//-----------------------------------------------------------
+
 import { useState } from 'react';
 import { adminApi } from '../../api';
 import { useApi } from '../../hooks/useApi';
@@ -7,9 +11,12 @@ import { LoadingBlock, ServerErrorState } from '../../components/ui/States';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { TableSearch } from './AdminUsersPage';
 
-/** The fee HustleHub+ took on this transaction, with the rate under it. */
-function Cut({ transaction }) {
+// ----------------------------------------------------------------//
+// The fee HustleHub+ took on this transaction, with the rate under it.
+function Cut({ transaction })
+{
   const { fee, percent } = transactionSplit(transaction);
+
   return (
     <>
       {formatMoney(fee, { cents: true })}
@@ -18,13 +25,19 @@ function Cut({ transaction }) {
   );
 }
 
-export default function AdminTransactionsPage() {
+
+
+// ----------------------------------------------------------------//
+// Admin page listing every payment, with search, platform totals and the HustleHub+ cut on each one.
+export default function AdminTransactionsPage()
+{
   const { data, error, loading, reload } = useApi(() => adminApi.transactions(), []);
   const [query, setQuery] = useState('');
 
   const transactions = data?.transactions || [];
   const summary = data?.summary;
   const q = query.trim().toLowerCase();
+
   const rows = transactions.filter(
     (t) =>
       !q ||
@@ -136,3 +149,5 @@ export default function AdminTransactionsPage() {
     </div>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

@@ -1,8 +1,14 @@
+//-----------------------------------------------------------
+//AppLayout.jsx
+//-----------------------------------------------------------
+
 import { Outlet } from 'react-router-dom';
 import { AppHeader } from './AppHeader';
 
+// ----------------------------------------------------------------//
 // The idle timeout runs in RequireAuth (Guards.jsx) so it also covers the gig editor.
-export function AppLayout() {
+export function AppLayout()
+{
   return (
     <>
       <a href="#main" className="skip-link">
@@ -15,3 +21,5 @@ export function AppLayout() {
     </>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

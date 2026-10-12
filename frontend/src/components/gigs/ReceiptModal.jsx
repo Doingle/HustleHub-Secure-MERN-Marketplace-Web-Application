@@ -1,3 +1,7 @@
+//-----------------------------------------------------------
+//ReceiptModal.jsx
+//-----------------------------------------------------------
+
 import { useId } from 'react';
 import { CircleCheck } from 'lucide-react';
 import { endSentence, formatDate, formatDateTime, formatMoney } from '../../utils/format';
@@ -7,10 +11,13 @@ import { CoverImage } from '../ui/CoverImage';
 import { Modal, ModalClose } from '../ui/Modal';
 import { StatusBadge } from '../ui/StatusBadge';
 
-/** viewer="freelancer" also shows the HustleHub+ fee and what the freelancer received. */
-export function Receipt({ booking, showStatus, viewer = 'client' }) {
+// ----------------------------------------------------------------//
+// viewer="freelancer" also shows the HustleHub+ fee and what the freelancer received.
+export function Receipt({ booking, showStatus, viewer = 'client' })
+{
   const t = booking.transaction;
   const split = bookingSplit(booking);
+
   return (
     <dl className="receipt">
       <div className="receipt__title">Receipt</div>
@@ -76,11 +83,13 @@ export function Receipt({ booking, showStatus, viewer = 'client' }) {
   );
 }
 
-/**
- * variant="confirmed" — straight after booking ("Booking confirmed").
- * variant="receipt"   — opened later from My bookings or Bookings & income.
- */
-export function ReceiptModal({ booking, variant = 'receipt', viewer = 'client', onClose, onViewBookings }) {
+
+
+// ----------------------------------------------------------------//
+// variant="confirmed" — straight after booking ("Booking confirmed").
+// variant="receipt"   — opened later from My bookings or Bookings & income.
+export function ReceiptModal({ booking, variant = 'receipt', viewer = 'client', onClose, onViewBookings })
+{
   const titleId = useId();
   const descId = useId();
   const confirmed = variant === 'confirmed';
@@ -144,3 +153,5 @@ export function ReceiptModal({ booking, variant = 'receipt', viewer = 'client', 
     </Modal>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

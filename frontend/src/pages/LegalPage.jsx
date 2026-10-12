@@ -1,7 +1,15 @@
+//-----------------------------------------------------------
+//LegalPage.jsx
+//-----------------------------------------------------------
+
 import { Logo } from '../components/ui/Logo';
 
-const CONTENT = {
-  terms: {
+/**=========================================================================**/
+// The text of the Terms of use and Privacy policy pages.
+const CONTENT =
+{
+  terms:
+  {
     title: 'Terms of use',
     sections: [
       ['Using HustleHub+', 'HustleHub+ is a student project for INSY7314. Freelancers list services and clients book them. Payments are simulated — no money changes hands.'],
@@ -9,7 +17,8 @@ const CONTENT = {
       ['Gigs and bookings', 'Gigs must describe real, lawful services. Misleading listings, academic dishonesty and spam are removed.'],
     ],
   },
-  privacy: {
+  privacy:
+  {
     title: 'Privacy policy',
     sections: [
       ['What we store', 'Your name, email, a hashed password (never the password itself), your gigs, bookings and their transaction records.'],
@@ -19,8 +28,14 @@ const CONTENT = {
   },
 };
 
-export default function LegalPage({ kind }) {
+
+
+// ----------------------------------------------------------------//
+// Shows the Terms of use or the Privacy policy, depending on `kind`.
+export default function LegalPage({ kind })
+{
   const page = CONTENT[kind];
+
   return (
     <div className="legal">
       <Logo to="/" />
@@ -34,3 +49,5 @@ export default function LegalPage({ kind }) {
     </div>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

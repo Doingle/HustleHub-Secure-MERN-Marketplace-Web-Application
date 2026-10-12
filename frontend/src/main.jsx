@@ -1,3 +1,7 @@
+//-----------------------------------------------------------
+//main.jsx
+//-----------------------------------------------------------
+
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
@@ -19,6 +23,8 @@ import { AuthProvider } from './context/AuthContext';
 import { CurrencyProvider } from './context/CurrencyContext';
 import { ToastProvider } from './context/ToastContext';
 
+// ----------------------------------------------------------------//
+// Mounts the app with routing and the toast, auth and currency providers.
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
@@ -32,3 +38,5 @@ createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </StrictMode>,
 );
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

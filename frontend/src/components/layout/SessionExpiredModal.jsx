@@ -1,15 +1,24 @@
+//-----------------------------------------------------------
+//SessionExpiredModal.jsx
+//-----------------------------------------------------------
+
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Modal } from '../ui/Modal';
 
-/** SESSION EXPIRED (401) — shown over whatever page you were on. */
-export function SessionExpiredModal() {
+// ----------------------------------------------------------------//
+// SESSION EXPIRED (401) — shown over whatever page you were on.
+export function SessionExpiredModal()
+{
   const { sessionExpired, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  if (!sessionExpired) return null;
 
-  function logInAgain() {
+  if (!sessionExpired)
+    return null;
+
+  function logInAgain()
+  {
     const next = encodeURIComponent(location.pathname + location.search);
     logout({ keepPlace: true });
     navigate(`/login?next=${next}`, { replace: true });
@@ -29,3 +38,5 @@ export function SessionExpiredModal() {
     </Modal>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

@@ -1,3 +1,7 @@
+//-----------------------------------------------------------
+//MyGigsPage.jsx
+//-----------------------------------------------------------
+
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
@@ -14,13 +18,20 @@ import { LoadingBlock, ServerErrorState } from '../../components/ui/States';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Tabs } from '../../components/ui/Tabs';
 
+/**=========================================================================**/
+// The tabs on the page and which gigs belong in each.
 const TABS = [
   { value: 'all', label: 'All', match: () => true },
   { value: 'live', label: 'Live', match: (g) => g.status === 'live' },
   { value: 'draft', label: 'Drafts', match: (g) => g.status === 'draft' },
 ];
 
-function ProfileHeader({ user }) {
+
+
+// ----------------------------------------------------------------//
+// The freelancer's avatar and name at the top of the page.
+function ProfileHeader({ user })
+{
   return (
     <div className="profile-head">
       <Avatar name={user.displayName} tone={user.tone} size={92} className="profile-head__avatar" />
@@ -32,9 +43,15 @@ function ProfileHeader({ user }) {
   );
 }
 
-function FreelancerGigCard({ gig, onDelete }) {
+
+
+// ----------------------------------------------------------------//
+// One of the freelancer's gigs, with its status, starting price and the edit and delete actions.
+function FreelancerGigCard({ gig, onDelete })
+{
   const { formatFrom } = useCurrency();
   const removed = gig.status === 'removed';
+
   return (
     <article className="fgig">
       <CoverImage
@@ -80,7 +97,12 @@ function FreelancerGigCard({ gig, onDelete }) {
   );
 }
 
-function FirstGig() {
+
+
+// ----------------------------------------------------------------//
+// Shown to a freelancer with no gigs yet, inviting them to post their first one.
+function FirstGig()
+{
   return (
     <div className="first-gig">
       <Link to="/freelancer/gigs/new" className="first-gig__card">
@@ -104,7 +126,12 @@ function FirstGig() {
   );
 }
 
-export default function MyGigsPage() {
+
+
+// ----------------------------------------------------------------//
+// The freelancer home page: their gigs by status, with create, edit and delete.
+export default function MyGigsPage()
+{
   const { user } = useAuth();
   const toast = useToast();
   const { data, error, loading, reload, setData } = useApi(() => gigsApi.mine(), []);
@@ -113,19 +140,25 @@ export default function MyGigsPage() {
 
   // Live gigs first, then drafts, then removed — newest first within each group.
   const STATUS_ORDER = { live: 0, draft: 1, removed: 2 };
+
   const gigs = [...(data?.gigs || [])].sort(
     (a, b) => (STATUS_ORDER[a.status] ?? 3) - (STATUS_ORDER[b.status] ?? 3) || new Date(b.createdAt) - new Date(a.createdAt),
   );
+
   const counts = Object.fromEntries(TABS.map((t) => [t.value, gigs.filter(t.match).length]));
   const rows = gigs.filter(TABS.find((t) => t.value === tab).match);
 
-  async function confirmDelete() {
-    try {
+  async function confirmDelete()
+  {
+    try
+    {
       await gigsApi.remove(deleting.id);
       setData((d) => ({ ...d, gigs: d.gigs.filter((g) => g.id !== deleting.id) }));
       toast.show(`“${deleting.title}” was deleted.`, { tone: 'success' });
       setDeleting(null);
-    } catch (err) {
+    }
+    catch (err)
+    {
       toast.show(err.message, { tone: 'error' });
     }
   }
@@ -197,3 +230,5 @@ export default function MyGigsPage() {
     </div>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

@@ -1,11 +1,11 @@
-export const DEMO_PASSWORD = 'HustleHub!2026';
+//-----------------------------------------------------------
+//demoData.js
+//-----------------------------------------------------------
 
-export const DEMO_ACCOUNTS = [
-  { role: 'client', email: 'n.khumalo@gmail.com', name: 'Nomsa K.' },
-  { role: 'freelancer', email: 'lerato.mokoena@outlook.com', name: 'Lerato M.' },
-  { role: 'admin', email: 'admin@hustlehub.test', name: 'Admin' },
-];
-
+//-----------------------------------------------------------
+//the demo catalogue loaded by scripts/seedDemo.js (npm run seed:demo)
+//ids such as 'usr_lerato' and 'gig_logo' only link the records in this file together, MongoDB assigns the real ids
+//there is no password in here on purpose: every demo account gets the DEMO_PASSWORD set in .env
 const px = (id, ext = 'jpeg') => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.${ext}`;
 const SAST = '+02:00';
 const at = (date, time = '09:00') => `${date}T${time}:00${SAST}`;
@@ -23,19 +23,17 @@ const user = (id, fullName, email, role, joined, extra = {}) => ({
   ...extra,
 });
 
-export const seedUsers = [
-  // The first six appear in the admin "Users" design, in this order.
-  user('usr_nomsa', 'Nomsa Khumalo', 'n.khumalo@gmail.com', 'client', '2026-09-02', { tone: 1 }),
-  user('usr_lerato', 'Lerato Mokoena', 'lerato.mokoena@outlook.com', 'freelancer', '2026-08-28', { tone: 0 }),
-  user('usr_sipho', 'Sipho Dlamini', 'sipho.dlamini@gmail.com', 'freelancer', '2026-08-30', { tone: 2 }),
-  user('usr_sizwe', 'Sizwe Mthembu', 's.mthembu@icloud.com', 'client', '2026-10-01', { tone: 3 }),
-  user('usr_unknown', 'Unknown Growth', 'promo.deals@mail.ru', 'freelancer', '2026-10-07', { tone: 4, status: 'suspended' }),
-  user('usr_admin', 'Admin', 'admin@hustlehub.test', 'admin', '2026-08-20', { tone: 5 }),
+const seedUsers = [
+  user('usr_nomsa', 'Nomsa Khumalo', 'n.khumalo@gmail.com', 'client', '2026-09-02'),
+  user('usr_lerato', 'Lerato Mokoena', 'lerato.mokoena@outlook.com', 'freelancer', '2026-08-28'),
+  user('usr_sipho', 'Sipho Dlamini', 'sipho.dlamini@gmail.com', 'freelancer', '2026-08-30'),
+  user('usr_sizwe', 'Sizwe Mthembu', 's.mthembu@icloud.com', 'client', '2026-10-01'),
+  user('usr_unknown', 'Unknown Growth', 'promo.deals@mail.ru', 'freelancer', '2026-10-07', { status: 'suspended' }),
 
   // Freelancers
   user('usr_amara', 'Amara Nwosu', 'amara.nwosu@gmail.com', 'freelancer', '2026-08-24'),
   user('usr_jaco', 'Jaco Venter', 'jaco.venter@gmail.com', 'freelancer', '2026-08-22'),
-  user('usr_thandi', 'Thandi Khoza', 'thandi.khoza@gmail.com', 'freelancer', '2026-08-25', { tone: 6 }),
+  user('usr_thandi', 'Thandi Khoza', 'thandi.khoza@gmail.com', 'freelancer', '2026-08-25'),
   user('usr_zanele', 'Zanele Buthelezi', 'zanele.b@outlook.com', 'freelancer', '2026-08-23'),
   user('usr_pieter', 'Pieter Smit', 'pieter.smit@gmail.com', 'freelancer', '2026-08-21'),
   user('usr_kayla', 'Kayla Reddy', 'kayla.reddy@gmail.com', 'freelancer', '2026-08-26'),
@@ -58,7 +56,7 @@ export const seedUsers = [
 // ---------------------------------------------------------------------------
 // Gigs
 // ---------------------------------------------------------------------------
-// Prices are written here in rand for readability but stored in whole cents, like the real backend.
+// Prices are written here in rand for readability but stored in whole cents, as the API expects.
 const pkg = (id, price, deliveryDays, revisions, features = []) => ({
   id,
   name: id[0].toUpperCase() + id.slice(1),
@@ -86,7 +84,7 @@ const gig = (id, ownerId, category, title, description, { created, ratio, images
 const img = (src, alt) => ({ src, alt });
 
 // Explore feed, newest first — the order of the first 16 matches the design.
-export const seedGigs = [
+const seedGigs = [
   gig('gig_logo', 'usr_lerato', 'design', 'Logo & brand identity for small businesses',
     'A complete starter identity: a primary logo, alternate marks, a colour palette and type pairing, delivered as print and web-ready files. Ideal for new shops, cafés and side hustles.',
     {
@@ -422,7 +420,7 @@ export const seedGigs = [
 ];
 
 // ---------------------------------------------------------------------------
-// Bookings (each one gets a matching transaction record when the DB is built)
+// Bookings (seedDemo.js creates the matching transaction for each one)
 // ---------------------------------------------------------------------------
 const booking = (id, txnId, gigId, packageId, clientId, booked, startDate, status, brief) => ({
   id,
@@ -437,7 +435,7 @@ const booking = (id, txnId, gigId, packageId, clientId, booked, startDate, statu
   phone: '',
 });
 
-export const seedBookings = [
+const seedBookings = [
   // Lerato M. — the six rows shown in "Bookings received"
   booking('BKG-7Q4M2X', 'TXN-K8D3F2', 'gig_logo', 'standard', 'usr_nomsa', at('2026-10-09', '11:24'), '2026-10-14', 'confirmed',
     'Coffee cart called "Bean There" — warm, friendly, works on cups and a small sign.'),
@@ -455,7 +453,7 @@ export const seedBookings = [
   // Lerato M. — earlier completed work (all Basic) that makes up "Total earned"
   booking('BKG-4KD7TW', 'TXN-H5Q2RM', 'gig_logo', 'basic', 'usr_thabo', at('2026-09-01', '10:05'), '2026-09-03', 'completed', 'Logo for a garden service.'),
   booking('BKG-6PX2NE', 'TXN-W8C5JT', 'gig_logo', 'basic', 'usr_mia', at('2026-09-04', '13:12'), '2026-09-08', 'completed', 'Logo for a home bakery.'),
-  booking('BKG-1MJ8QA', 'TXN-D7V3KP', 'gig_packaging', 'basic', 'usr_lindiwe', at('2026-09-05', '11:30'), '2026-09-10', 'completed', 'Label for a chilli sauce.'),
+  booking('BKG-EMJ8QA', 'TXN-D7V3KP', 'gig_packaging', 'basic', 'usr_lindiwe', at('2026-09-05', '11:30'), '2026-09-10', 'completed', 'Label for a chilli sauce.'),
   booking('BKG-7WB4CZ', 'TXN-R2F9XG', 'gig_brand_refresh', 'basic', 'usr_kagiso', at('2026-09-07', '09:15'), '2026-09-09', 'completed', 'Refresh for a tutoring centre logo.'),
   booking('BKG-3NT9HU', 'TXN-L6M4BS', 'gig_business_cards', 'basic', 'usr_mia', at('2026-09-09', '15:45'), '2026-09-10', 'completed', 'Cards for the bakery.'),
   booking('BKG-9GE5LY', 'TXN-F3T8NW', 'gig_logo', 'basic', 'usr_lindiwe', at('2026-09-11', '12:00'), '2026-09-15', 'completed', 'Logo for a salon.'),
@@ -464,7 +462,7 @@ export const seedBookings = [
   booking('BKG-8ZK6DB', 'TXN-N5X3QF', 'gig_logo', 'basic', 'usr_thabo', at('2026-09-18', '10:40'), '2026-09-21', 'completed', 'Logo for a second business.'),
   booking('BKG-4CY2WP', 'TXN-V7L9MB', 'gig_brand_refresh', 'basic', 'usr_mia', at('2026-09-21', '16:05'), '2026-09-24', 'completed', 'Refresh for a craft market stall.'),
   booking('BKG-6LU8RT', 'TXN-G2D6ZK', 'gig_business_cards', 'basic', 'usr_kagiso', at('2026-09-23', '11:11'), '2026-09-24', 'completed', 'Cards for the car wash.'),
-  booking('BKG-1XF4JN', 'TXN-S8B3WE', 'gig_logo', 'basic', 'usr_lindiwe', at('2026-09-25', '13:37'), '2026-09-29', 'completed', 'Logo for a nail bar.'),
+  booking('BKG-UXF4JN', 'TXN-S8B3WE', 'gig_logo', 'basic', 'usr_lindiwe', at('2026-09-25', '13:37'), '2026-09-29', 'completed', 'Logo for a nail bar.'),
 
   // Nomsa K. — the client in the designs (3 upcoming, 2 completed)
   booking('BKG-4MP9ZS', 'TXN-Q3H7CV', 'gig_podcast', 'basic', 'usr_nomsa', at('2026-10-07', '18:02'), '2026-10-20', 'confirmed',
@@ -480,7 +478,9 @@ export const seedBookings = [
 // ---------------------------------------------------------------------------
 // Reports (admin "Reported gigs")
 // ---------------------------------------------------------------------------
-export const seedReports = [
+const seedReports = [
   { id: 'rpt_1', gigId: 'gig_followers', reporterId: 'usr_sizwe', reason: 'Misleading claims', details: '', status: 'open', reportedAt: at('2026-10-08', '14:10') },
   { id: 'rpt_2', gigId: 'gig_essay', reporterId: 'usr_mia', reason: 'Academic dishonesty', details: '', status: 'open', reportedAt: at('2026-10-07', '16:45') },
 ];
+
+module.exports = { seedUsers, seedGigs, seedBookings, seedReports };

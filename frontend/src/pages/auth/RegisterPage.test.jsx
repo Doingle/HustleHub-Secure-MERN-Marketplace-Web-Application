@@ -1,9 +1,12 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
 import { tokenStore } from '../../api';
-import { renderApp } from '../../test/renderApp';
+import { loginReply, renderApp, stubApi } from '../../test/renderApp';
 
-afterEach(() => tokenStore.clear());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  tokenStore.clear();
+});
 
 describe('RegisterPage', () => {
   it('updates the strength meter as the password gets stronger', async () => {
@@ -45,6 +48,11 @@ describe('RegisterPage', () => {
   });
 
   it('creates a freelancer account and opens My gigs', async () => {
+    const calls = stubApi({
+      'POST /auth/register': [201, { message: 'Account created', user: loginReply('freelancer').user }],
+      'POST /auth/login': loginReply('freelancer'),
+      'GET /gigs/mine': { gigs: [] },
+    });
     const { user } = renderApp('/register?type=freelancer');
     await user.type(screen.getByLabelText('Full name'), 'Test Freelancer');
     await user.type(screen.getByLabelText('Email'), 'new.freelancer@example.com');
@@ -52,6 +60,15 @@ describe('RegisterPage', () => {
     await user.type(screen.getByLabelText('Confirm password'), 'Bluebird2026!');
     await user.click(screen.getByRole('checkbox'));
     await user.click(screen.getByRole('button', { name: 'Create freelancer account' }));
+
+    // Only these four fields are sent: the role can't be anything but the chosen account type.
+    await waitFor(() => expect(calls.find((c) => c.path === '/auth/register')).toBeDefined());
+    expect(calls.find((c) => c.path === '/auth/register').body).toEqual({
+      fullName: 'Test Freelancer',
+      email: 'new.freelancer@example.com',
+      password: 'Bluebird2026!',
+      accountType: 'freelancer',
+    });
 
     // A brand-new freelancer sees the "post your first gig" empty state
     expect(await screen.findByRole('heading', { name: 'Post your first gig' })).toBeInTheDocument();

@@ -1,11 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, Globe, LogOut, RotateCcw, ShieldCheck } from 'lucide-react';
+import { ChevronDown, Globe, LogOut, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCurrency } from '../../context/CurrencyContext';
-import { useToast } from '../../context/ToastContext';
 import { useDismiss } from '../../hooks/useDismiss';
-import { config } from '../../config';
 import { Avatar } from '../ui/Avatar';
 import { CurrencyModal } from './CurrencyModal';
 import { TwoFactorModal } from './TwoFactorModal';
@@ -15,7 +13,6 @@ const ROLE_LABEL = { client: 'Client', freelancer: 'Freelancer', admin: 'Admin' 
 export function UserMenu() {
   const { user, logout } = useAuth();
   const { currency, status: ratesStatus, reloadRates } = useCurrency();
-  const toast = useToast();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [currencyOpen, setCurrencyOpen] = useState(false);
@@ -24,18 +21,6 @@ export function UserMenu() {
   const pillRef = useRef(null);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(ref, open, close);
-
-  async function resetDemo() 
-  {
-    const { resetDb } = await import('../../mocks/db');
-
-    await resetDb();
-    close();
-    
-    toast.show('Demo data reset. Log in again to start fresh.', { tone: 'success' });
-    logout();
-    navigate('/login');
-  }
 
   function openCurrency() 
   {
@@ -78,26 +63,18 @@ export function UserMenu() {
             Currency
             <span className="menu-item__meta">{currency}</span>
           </button>
-          {config.useMocks ? null : (
-            <button
-              type="button"
-              role="menuitem"
-              className="menu-item"
-              onClick={() => {
-                close();
-                setTwoFactorOpen(true);
-              }}
-            >
-              <ShieldCheck size={18} aria-hidden="true" />
-              Two factor
-            </button>
-          )}
-          {config.useMocks ? (
-            <button type="button" role="menuitem" className="menu-item" onClick={resetDemo}>
-              <RotateCcw size={18} aria-hidden="true" />
-              Reset demo data
-            </button>
-          ) : null}
+          <button
+            type="button"
+            role="menuitem"
+            className="menu-item"
+            onClick={() => {
+              close();
+              setTwoFactorOpen(true);
+            }}
+          >
+            <ShieldCheck size={18} aria-hidden="true" />
+            Two factor
+          </button>
           <button
             type="button"
             role="menuitem"

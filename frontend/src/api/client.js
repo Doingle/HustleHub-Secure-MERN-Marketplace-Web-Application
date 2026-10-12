@@ -2,8 +2,7 @@ import { config } from '../config';
 import { tokenStore } from './tokenStore';
 
 /**
- * Every error thrown by the API layer is an ApiError, whether it came from the real
- * backend or the mock. Components only ever need `status`, `message` and, for 400s,
+ * Every error thrown by the API layer is an ApiError. Components only ever need `status`, `message` and, for 400s,
  * `details` (Zod issues: [{ path: ['email'], message: '...' }]).
  */
 export class ApiError extends Error {
@@ -40,16 +39,6 @@ let unauthorizedHandler = null;
 
 export function setUnauthorizedHandler(fn) {
   unauthorizedHandler = fn;
-}
-
-let mockTransport = null;
-
-async function getMockTransport() {
-  if (!mockTransport) {
-    const mod = await import('../mocks/server');
-    mockTransport = mod.mockTransport;
-  }
-  return mockTransport;
 }
 
 async function fetchTransport({ method, path, body, token, signal }) {
@@ -96,8 +85,7 @@ export async function request(path, { method = 'GET', body, auth = true, signal,
   let response;
 
   try {
-    const transport = config.useMocks ? await getMockTransport() : fetchTransport;
-    response = await transport({ method, path, body, token, signal });
+    response = await fetchTransport({ method, path, body, token, signal });
   } catch (err) {
     if (err?.name === 'AbortError') throw err;
     throw new ApiError({ status: 0, message: DEFAULT_MESSAGES[0] });

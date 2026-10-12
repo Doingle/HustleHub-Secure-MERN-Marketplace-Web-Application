@@ -32,7 +32,6 @@ describe('request() against the real backend', () => {
 
   async function requestWith(status, body, headers = {}) {
     vi.resetModules(); 
-    vi.stubEnv('VITE_USE_MOCKS', 'false');
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response(JSON.stringify(body), { status, headers })),

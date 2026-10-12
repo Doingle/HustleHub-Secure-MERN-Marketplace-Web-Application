@@ -59,6 +59,7 @@
       <li><a href="#jws">JWS</a></li>
     </ul>
   </li>
+  <li><a href="#two-factor-authentication">Two Factor Authentication</a></li>
   <li><a href="#roles-and-access-control-rbac">Roles and Access Control</a></li>
   <li><a href="#admin-api">Admin API</a></li>
   <li><a href="#https-implementation">HTTPS Implementation</a></li>
@@ -261,6 +262,42 @@ Why JWT over server-side sessions: a session-based approach needs a shared sessi
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
+## Two Factor Authentication
+Accounts can add a time based one time password (TOTP) on top of their password. It works with standard authenticator apps such as Google Authenticator or Microsoft Authenticator.
+
+### Turning it on and off
+* `POST /api/auth/2fa/setup` creates a new secret and returns it once, together with an `otpauth://` link that an authenticator app can read as a QR code.
+* `POST /api/auth/2fa/enable` switches 2FA on only after the user sends a valid code from the app. This proves the app was set up correctly before the account depends on it.
+* `GET /api/auth/2fa` reports whether 2FA is on for the signed in user and whether their role requires it.
+* `POST /api/auth/2fa/disable` needs both the password and a current code, so a stolen session token on its own cannot remove the protection.
+
+### Logging in with a code
+For an account with 2FA on, the right password no longer returns a session token straight away. The login response contains `twoFactorRequired: true` and a short lived pending token instead.
+* The pending token lasts five minutes, carries the claim `purpose: "mfa_pending"` and has no role.
+* It is signed with a separate key derived from `JWT_SECRET`, so `requireAuth` rejects it on every protected route.
+* `POST /api/auth/2fa/verify` takes the pending token with a valid code and only then returns the normal one hour session token.
+* A suspended account is refused at this step as well, with the same `403` as the password step.
+
+### Admin accounts
+Accounts with the `admin` role must use 2FA. An admin without it receives `twoFactorSetupRequired: true` and a pending token at login, and that token can only be used to complete setup. Admins cannot turn 2FA off. The roles that must use 2FA are set with `TWO_FACTOR_REQUIRED_ROLES`, which defaults to `admin`.
+
+### Protecting the codes
+* Codes are accepted with one step of clock drift either side (30 seconds), which covers phones whose clocks are slightly out.
+* Each code works once. The server stores the last step that was used and refuses that step or any earlier one, which stops a captured code from being replayed.
+* Five wrong codes lock code entry for that account for 15 minutes. This sits on top of the per IP rate limit, because an attacker can spread guesses across many IP addresses.
+* The secret is encrypted with AES 256 GCM before it is stored, using `TOTP_ENCRYPTION_KEY`. The field is left out of every query by default, so it never reaches `req.user` or any response after setup, and it is never written to the logs.
+
+Each route that checks a code uses `twoFactorLimiter`, which allows 5 attempts per IP address in 15 minutes (`RATE_LIMIT_2FA_MAX`).
+
+### In the app
+The login page asks for the 6 digit code as a second step for accounts with 2FA on, and takes admins through setup on their first login. The setup screen draws the QR code inside the browser from the `otpauth://` link, so the secret is never sent to an outside QR service. The pending token is held in React state only and is never written to `sessionStorage`, and a rejected pending token does not trigger the session ended dialog. Signed in users can turn 2FA on or off from the account menu.
+
+**Known limitations:** Sessions are stateless JWTs, so turning 2FA on does not end sessions that were already open. Those expire within the hour. Backup codes are not implemented, so a user who loses their authenticator app cannot sign in until the account is reset in the database. Outside production a missing `TOTP_ENCRYPTION_KEY` falls back to a key derived from `JWT_SECRET`, which means changing `JWT_SECRET` in development makes existing secrets unreadable.
+
+**Benefits for HustleHub+:** A password alone is a single point of failure for accounts that hold booking history and income figures, and admin accounts can also take down gigs and read every transaction. Passwords reused from other breached sites are the most common way into accounts like these, and a second factor makes such a password useless without the user's phone. Requiring it for admins protects the accounts that can do the most damage, while keeping it optional for clients and freelancers avoids extra steps for someone making a single booking.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
 ## Roles and Access Control (RBAC)
 Every account has exactly one role, stored on the user record and re-checked on **every** request.
 
@@ -343,6 +380,7 @@ Sensitive endpoints are limited per IP address with `express-rate-limit`. All de
 |---|---|---|---|
 | `POST /api/auth/register` | 10 | `RATE_LIMIT_REGISTER_MAX` | every attempt |
 | `POST /api/auth/login` | 10 | `RATE_LIMIT_LOGIN_MAX` | **failed** attempts only |
+| `POST /api/auth/2fa/enable`, `/verify`, `/disable` | 5 | `RATE_LIMIT_2FA_MAX` | every attempt with a valid token |
 | `POST /api/bookings` | 20 | `RATE_LIMIT_BOOKING_MAX` | every attempt |
 | `PATCH /api/bookings/:id/status` | 30 | `RATE_LIMIT_BOOKING_UPDATE_MAX` | every attempt |
 | `POST` / `PATCH` / `DELETE` gigs | 30 | `RATE_LIMIT_GIG_WRITE_MAX` | every attempt |
@@ -502,7 +540,7 @@ This separation keeps a route from talking to the database directly, and means v
 Every endpoint is covered by the Postman collection under [`postman/`](postman/) and is runnable either through the Postman desktop app or from the command line via [Newman](https://www.npmjs.com/package/newman).
 
 ### What the collection covers
-98 requests across `Health`, `Register`, `Login`, `Me`, `Sanitisation`, `Gigs`, `Bookings`, and `Income`, testing both valid and invalid cases per endpoint:
+119 requests across `Health`, `Register`, `Login`, `Me`, `Sanitisation`, `Gigs`, `Bookings`, `Income`, and `Two Factor`, testing both valid and invalid cases per endpoint:
 * Valid registration (client, freelancer, and default account type)
 * Missing/malformed fields, passwords and names outside allowed length, malformed email
 * **Duplicate email** → `409 Conflict`
@@ -513,6 +551,7 @@ Every endpoint is covered by the Postman collection under [`postman/`](postman/)
 * **Sanitisation**: operator injection in body and query, prototype pollution, dotted keys, unknown fields, script-only names, HTML stripping and oversized bodies
 * **Bookings** (19 requests): booking a basic and a standard package with the cut checked to the cent, a client trying to send their own `price`, a freelancer trying to book, a deleted gig, a start date in the past and a date that does not exist, a phone number from outside South Africa, an operator injection in `gigId`, and another freelancer trying to read a booking that is not theirs.
 * **Income** (13 requests): freelancer viewing received bookings with net earnings and tax summary, client forbidden from viewing received bookings, client forbidden from completing bookings, other freelancer forbidden from status changes, status validation, mass assignment prevention, freelancer completing booking, completed booking finality, client cancelling before start date with simulated refund, net income retention after refund, status filtering, and query operator injection protection.
+* **Two Factor** (21 requests): setting up 2FA with a code generated inside Postman, a wrong code and a badly formatted code, a pending token used on a protected route, a tampered pending token, a session token sent where a pending token belongs, verifying with a real code, replaying a code that was already used, and turning 2FA off with and without the right password.
 
 Each request has its own assertions (status code plus relevant response content) in its **Tests** tab, so a run produces a pass/fail result per case rather than something that has to be eyeballed.
 
@@ -536,15 +575,16 @@ This runs the full collection headlessly and prints a pass/fail summary, this is
 cd backend
 npm run test:api
 ```
-This starts its own server and throwaway database, seeds an admin with a random password, runs every collection, and drops the database afterwards, so it is safe to run at any time and never touches your real data. It runs three suites:
+This starts its own server and throwaway database, seeds an admin with a random password, runs every collection, and drops the database afterwards, so it is safe to run at any time and never touches your real data. It runs four suites:
 
 | Suite | Collection | What it proves |
 |---|---|---|
 | `part1-auth` | `HustleHub.postman_collection.json` | Registration, login, validation, sanitisation, gigs, bookings, transactions, income |
 | `admin-rbac-security` | `HustleHub.admin-rbac.postman_collection.json` | Role denials on every admin endpoint, token tampering, suspension and lock-out, cut calculations, reports and takedowns, refunds, security headers, CSP and CORS |
-| `rate-limiting` | `HustleHub.rate-limit.postman_collection.json` | Register and login limits, successful logins not counted, `429` body and headers (run against a server started with low limits) |
+| `currency` | `HustleHub.currency.postman_collection.json` | Display currency: authentication required, the rates endpoint, saving a preference, strict rejection of invalid input, nothing leaked from the rate provider |
+| `rate-limiting` | `HustleHub.rate-limit.postman_collection.json` | Register, login and currency limits, successful logins not counted, `429` body and headers (run against a server started with low limits) |
 
-The process exits non-zero if any assertion fails. HTML, JSON and JUnit reports are written to `backend/reports/newman/`.
+By default the test server has no exchange rate key, so the rates endpoint is expected to answer `503` and a run never calls the rate provider. To check the real `200` response, put `FREECURRENCY_API_KEY` and `NEWMAN_CURRENCY_LIVE=true` in `backend/.env`, then run `npm run test:api` (one provider call, the rates are cached). The process exits non-zero if any assertion fails. HTML, JSON and JUnit reports are written to `backend/reports/newman/`.
 
 ### Frontend tests
 ```bash

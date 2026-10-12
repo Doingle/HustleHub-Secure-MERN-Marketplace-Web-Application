@@ -79,8 +79,9 @@ function parseRetryAfter(headers) {
   return Number.isFinite(date) ? Math.max(0, Math.round((date - Date.now()) / 1000)) : null;
 }
 
-export async function request(path, { method = 'GET', body, auth = true, signal } = {}) {
-  const token = auth ? tokenStore.getToken() : null;
+export async function request(path, { method = 'GET', body, auth = true, signal, token: tokenOverride } = {}) {
+  // A pending 2FA token is passed in directly and never comes from the session store.
+  const token = tokenOverride || (auth ? tokenStore.getToken() : null);
   let response;
 
   try {
@@ -102,7 +103,8 @@ export async function request(path, { method = 'GET', body, auth = true, signal 
     requestId: data?.requestId || headers?.get?.('X-Request-Id') || null,
   });
 
-  if (status === 401 && token && unauthorizedHandler) unauthorizedHandler(error);
+  // A rejected pending token is a wrong or expired code step and not an ended session.
+  if (status === 401 && token && !tokenOverride && unauthorizedHandler) unauthorizedHandler(error);
   throw error;
 }
 

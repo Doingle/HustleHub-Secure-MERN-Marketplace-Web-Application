@@ -24,3 +24,4 @@ temp/
 reports/newman/*.json
 !reports/newman/summary.json
 reports/newman/*.xml
+reports/newman/*.html

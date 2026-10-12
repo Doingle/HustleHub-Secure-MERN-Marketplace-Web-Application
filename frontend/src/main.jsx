@@ -13,6 +13,7 @@ import './styles/components.css';
 import './styles/layout.css';
 import './styles/gigs.css';
 import './styles/pages.css';
+import './styles/twoFactor.css';
 import App from './App';
 import { AuthProvider } from './context/AuthContext';
 import { CurrencyProvider } from './context/CurrencyContext';

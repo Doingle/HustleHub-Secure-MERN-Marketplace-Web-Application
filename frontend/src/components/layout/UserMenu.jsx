@@ -1,11 +1,12 @@
 import { useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, Globe, LogOut } from 'lucide-react';
+import { ChevronDown, Globe, LogOut, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCurrency } from '../../context/CurrencyContext';
 import { useDismiss } from '../../hooks/useDismiss';
 import { Avatar } from '../ui/Avatar';
 import { CurrencyModal } from './CurrencyModal';
+import { TwoFactorModal } from './TwoFactorModal';
 
 const ROLE_LABEL = { client: 'Client', freelancer: 'Freelancer', admin: 'Admin' };
 
@@ -15,6 +16,7 @@ export function UserMenu() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [currencyOpen, setCurrencyOpen] = useState(false);
+  const [twoFactorOpen, setTwoFactorOpen] = useState(false);
   const ref = useRef(null);
   const pillRef = useRef(null);
   const close = useCallback(() => setOpen(false), []);
@@ -67,6 +69,18 @@ export function UserMenu() {
             className="menu-item"
             onClick={() => {
               close();
+              setTwoFactorOpen(true);
+            }}
+          >
+            <ShieldCheck size={18} aria-hidden="true" />
+            Two factor
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="menu-item"
+            onClick={() => {
+              close();
               logout();
               navigate('/login');
             }}
@@ -81,6 +95,15 @@ export function UserMenu() {
         <CurrencyModal
           onClose={() => {
             setCurrencyOpen(false);
+            pillRef.current?.focus();
+          }}
+        />
+      ) : null}
+
+      {twoFactorOpen ? (
+        <TwoFactorModal
+          onClose={() => {
+            setTwoFactorOpen(false);
             pillRef.current?.focus();
           }}
         />

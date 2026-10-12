@@ -40,6 +40,8 @@ export function landingFor(user, next) {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => tokenStore.getUser());
   const [sessionExpired, setSessionExpired] = useState(false);
+  // The pending 2FA token after a right password. Memory only, never sessionStorage.
+  const [pendingTwoFactor, setPendingTwoFactor] = useState(null);
   // True after a deliberate log out, so the guards don't remember the page that was open.
   const [signedOut, setSignedOut] = useState(false);
 
@@ -71,14 +73,29 @@ export function AuthProvider({ children }) {
       });
   }, []);
 
-  const login = useCallback(async (email, password) => {
-    const { token, user: loggedIn } = await authApi.login(email, password);
+  const startSession = useCallback((token, loggedIn) => {
     tokenStore.set(token, loggedIn);
     setUser(loggedIn);
     setSessionExpired(false);
+    setPendingTwoFactor(null);
     setSignedOut(false);
     return loggedIn;
   }, []);
+
+  const login = useCallback(
+    async (email, password) => {
+      const result = await authApi.login(email, password);
+      // Right password on a 2FA account: no session until the code step passes.
+      if (result.pendingToken) {
+        setPendingTwoFactor({ stage: result.twoFactorSetupRequired ? 'setup' : 'verify', token: result.pendingToken });
+        return null;
+      }
+      return startSession(result.token, result.user);
+    },
+    [startSession],
+  );
+
+  const cancelTwoFactor = useCallback(() => setPendingTwoFactor(null), []);
 
   const register = useCallback(
     async (details) => {
@@ -92,6 +109,7 @@ export function AuthProvider({ children }) {
   // `keepPlace` is for the "session ended" dialog, which sends you back to the same page.
   const logout = useCallback(({ keepPlace = false } = {}) => {
     tokenStore.clear();
+    setPendingTwoFactor(null);
     setUser(null);
     setSessionExpired(false);
     setSignedOut(!keepPlace);
@@ -103,8 +121,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, sessionExpired, signedOut, login, register, logout, updateUser, expireSession }),
-    [user, sessionExpired, signedOut, login, register, logout, updateUser, expireSession],
+    () => ({ user, sessionExpired, signedOut, login, register, logout, updateUser, expireSession, pendingTwoFactor, startSession, cancelTwoFactor }),
+    [user, sessionExpired, signedOut, login, register, logout, updateUser, expireSession, pendingTwoFactor, startSession, cancelTwoFactor],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

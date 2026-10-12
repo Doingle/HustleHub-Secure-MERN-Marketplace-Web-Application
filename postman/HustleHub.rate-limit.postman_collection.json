@@ -229,6 +229,424 @@
       ]
     },
     {
+      "name": "Currency limiters (3 rates + 3 preference changes per window)",
+      "description": "GET /api/currency/rates and PUT /api/currency/preference have their own per-IP limits (RATE_LIMIT_CURRENCY_MAX, RATE_LIMIT_CURRENCY_PREF_MAX). The runner starts the server with both set to 3. Requests that fail authentication never reach the limiter, so they do not use up the allowance.",
+      "item": [
+        {
+          "name": "Log in (needed for the currency endpoints)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.environment.set(\"rlCurrencyToken\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{rlEmail1}}\",\n  \"password\": \"{{rlPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rates request 1 of 3 is answered (not 429)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Not rate limited (200 with a key, 503 without)\", () => pm.expect([200, 503]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{rlCurrencyToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/currency/rates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "currency",
+                "rates"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rates request 2 of 3 is answered (not 429)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Not rate limited (200 with a key, 503 without)\", () => pm.expect([200, 503]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{rlCurrencyToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/currency/rates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "currency",
+                "rates"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rates request 3 of 3 is answered (not 429)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Not rate limited (200 with a key, 503 without)\", () => pm.expect([200, 503]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{rlCurrencyToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/currency/rates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "currency",
+                "rates"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rates request 4 -> 429 with a clear wait message",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 429\", () => pm.response.to.have.status(429));",
+                  "pm.test(\"Message explains the limit\", () => pm.expect(pm.response.json().error).to.include(\"Too many exchange rate requests\"));",
+                  "pm.test(\"Body says how long to wait\", () => pm.expect(pm.response.json().retryAfterSeconds).to.be.a(\"number\").and.above(0));",
+                  "pm.test(\"Retry-After header is present\", () => pm.expect(pm.response.headers.has(\"Retry-After\")).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{rlCurrencyToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/currency/rates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "currency",
+                "rates"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Preference change is NOT blocked by the rates limit (separate counter) 1 of 3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{rlCurrencyToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/currency/preference",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "currency",
+                "preference"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currency\": \"EUR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Preference change 2 of 3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{rlCurrencyToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/currency/preference",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "currency",
+                "preference"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Preference change 3 of 3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{rlCurrencyToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/currency/preference",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "currency",
+                "preference"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currency\": \"GBP\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Preference change 4 -> 429",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 429\", () => pm.response.to.have.status(429));",
+                  "pm.test(\"Message explains the limit\", () => pm.expect(pm.response.json().error).to.include(\"Too many currency changes\"));",
+                  "pm.test(\"Body says how long to wait\", () => pm.expect(pm.response.json().retryAfterSeconds).to.be.a(\"number\").and.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{rlCurrencyToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/currency/preference",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "currency",
+                "preference"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currency\": \"ZAR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Unauthenticated currency requests never reach the limiter -> still 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/currency/rates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "currency",
+                "rates"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Login limiter (3 failed attempts per window)",
       "item": [
         {

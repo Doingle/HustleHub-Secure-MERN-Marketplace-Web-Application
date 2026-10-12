@@ -4,7 +4,8 @@
 
 const userModel = require('../models/userModel');
 const { hashPassword, comparePassword } = require('../utils/password');
-const { signToken } = require('../utils/jwt');
+const { sessionFor } = require('../utils/session');
+const twoFactorService = require('./twoFactorService');
 const { AppError } = require('../middleware/errorMiddleware');
 
 //-----------------------------------------------------------
@@ -45,11 +46,15 @@ async function loginUser(email, password) {
     if (user.status === 'suspended') {
         throw new AppError('Your account has been suspended', 403);
     }
-    const token = signToken(user);
-    return {
-        token,
-        user: { id: user.id, email: user.email, fullName: user.fullName, role: user.role, preferredCurrency: userModel.toPublic(user).preferredCurrency },
-    };
+    //two factor accounts get a pending token instead of a session
+    const pending = await twoFactorService.loginStep(user);
+
+    //password passed but a code is still needed
+    if (pending) {
+        return pending;
+    }
+
+    return sessionFor(user);
 }
 
 module.exports = { registerUser, loginUser };

@@ -10,11 +10,16 @@
 //  - a throwaway database (<your db name>_newman), dropped at the end, your real data is never read or written
 //  - an admin account seeded with a random password that exists only for this run
 //
-//runs: 1) the Part 1 auth collection  2) the admin / RBAC / security collection  (both with relaxed rate limits)
-//      3) the rate limiting collection against a second server started with LOW limits
+//runs: 1) the Part 1 auth collection  2) the admin / RBAC / security collection  3) the currency collection (all with relaxed rate limits)
+//      4) the rate limiting collection against a second server started with LOW limits
 //reports (cli + json + junit + html) are written to backend/reports/newman/
 //
-//options (environment variables): NEWMAN_PORT, NEWMAN_MONGODB_URI, NEWMAN_HTTPS=true (needs key.pem/cert.pem)
+//the test server never uses your real exchange rate key unless you ask it to, so a run makes no calls to the rate provider
+//and cannot use up its quota: rates are expected to answer 503. NEWMAN_CURRENCY_LIVE=true passes FREECURRENCY_API_KEY through
+//and expects 200 instead (one provider call per run, the rates are cached by the server)
+//
+//options (environment variables): NEWMAN_PORT, NEWMAN_MONGODB_URI, NEWMAN_HTTPS=true (needs key.pem/cert.pem),
+//NEWMAN_CURRENCY_LIVE=true
 require('dotenv').config({ quiet: true });
 const path = require('path');
 const fs = require('fs');
@@ -30,6 +35,8 @@ const REPORTS = path.join(ROOT, 'reports', 'newman');
 const PORT = process.env.NEWMAN_PORT || '3300';
 const USE_HTTPS = process.env.NEWMAN_HTTPS === 'true';
 const BASE_URL = `${USE_HTTPS ? 'https' : 'http'}://localhost:${PORT}`;
+//false (default): the server is started without an exchange rate key. true: the key from .env is passed through
+const CURRENCY_LIVE = process.env.NEWMAN_CURRENCY_LIVE === 'true';
 
 //-----------------------------------------------------------
 //the test database is the real database name + "_newman" on the same server, so no extra setup is needed
@@ -50,19 +57,25 @@ const ADMIN_PASSWORD = `Aa1!${crypto.randomBytes(12).toString('base64url')}`;
 const TEST_JWT_SECRET = crypto.randomBytes(32).toString('hex');
 
 //the functional suites make dozens of registrations, gigs, bookings and reports from one IP, so every limiter is opened wide for them
+//the admin collections log in with a password only, so required admin 2FA is switched off for the suites (spec 06 tests it separately)
 const RELAXED = {
     RATE_LIMIT_REGISTER_MAX: '1000',
     RATE_LIMIT_LOGIN_MAX: '1000',
+    RATE_LIMIT_2FA_MAX: '1000',
     RATE_LIMIT_BOOKING_MAX: '1000',
     RATE_LIMIT_REPORT_MAX: '1000',
     RATE_LIMIT_GIG_WRITE_MAX: '1000',
     RATE_LIMIT_BOOKING_UPDATE_MAX: '1000',
+    RATE_LIMIT_CURRENCY_MAX: '1000',
+    RATE_LIMIT_CURRENCY_PREF_MAX: '1000',
+    TWO_FACTOR_REQUIRED_ROLES: '',
 };
-const STRICT = { RATE_LIMIT_REGISTER_MAX: '3', RATE_LIMIT_LOGIN_MAX: '3' };
+const STRICT = { RATE_LIMIT_REGISTER_MAX: '3', RATE_LIMIT_LOGIN_MAX: '3', RATE_LIMIT_CURRENCY_MAX: '3', RATE_LIMIT_CURRENCY_PREF_MAX: '3', TWO_FACTOR_REQUIRED_ROLES: '' };
 
 const SUITES = [
     { name: 'part1-auth', collection: 'HustleHub.postman_collection.json', environment: 'HustleHub.postman_environment.json', limits: RELAXED },
     { name: 'admin-rbac-security', collection: 'HustleHub.admin-rbac.postman_collection.json', environment: 'HustleHub.testing.postman_environment.json', limits: RELAXED },
+    { name: 'currency', collection: 'HustleHub.currency.postman_collection.json', environment: 'HustleHub.testing.postman_environment.json', limits: RELAXED },
     { name: 'rate-limiting', collection: 'HustleHub.rate-limit.postman_collection.json', environment: 'HustleHub.testing.postman_environment.json', limits: STRICT },
 ];
 
@@ -88,7 +101,18 @@ async function startServer(limits) {
     await stopServer();
     server = spawn(process.execPath, [path.join(ROOT, 'src', 'server.js')], {
         cwd: ROOT,
-        env: { ...process.env, ...limits, PORT, MONGODB_URI, JWT_SECRET: TEST_JWT_SECRET, USE_HTTPS: String(USE_HTTPS), NODE_ENV: 'test', SERVE_FRONTEND: 'false' },
+        env: {
+            ...process.env,
+            ...limits,
+            PORT,
+            MONGODB_URI,
+            JWT_SECRET: TEST_JWT_SECRET,
+            USE_HTTPS: String(USE_HTTPS),
+            NODE_ENV: 'test',
+            SERVE_FRONTEND: 'false',
+            //blank (not deleted): dotenv never overrides a variable that already exists, so the key in .env is not read either
+            FREECURRENCY_API_KEY: CURRENCY_LIVE ? process.env.FREECURRENCY_API_KEY || '' : '',
+        },
         stdio: ['ignore', 'pipe', 'pipe'],
     });
     let log = '';
@@ -150,6 +174,7 @@ function runCollection(suite) {
                     { key: 'baseUrl', value: BASE_URL },
                     { key: 'adminEmail', value: ADMIN_EMAIL },
                     { key: 'adminPassword', value: ADMIN_PASSWORD },
+                    { key: 'currencyLive', value: String(CURRENCY_LIVE) },
                 ],
                 insecure: true,
                 reporters,
@@ -164,6 +189,10 @@ function runCollection(suite) {
 async function main() {
     fs.mkdirSync(REPORTS, { recursive: true });
     const results = [];
+
+    if (CURRENCY_LIVE && !(process.env.FREECURRENCY_API_KEY || '').trim()) {
+        throw new Error('NEWMAN_CURRENCY_LIVE=true needs FREECURRENCY_API_KEY in backend/.env');
+    }
 
     console.log(`\nTest database : ${MONGODB_URI.replace(/\/\/[^@]*@/, '//***@')}`);
     console.log(`Test server   : ${BASE_URL}\n`);

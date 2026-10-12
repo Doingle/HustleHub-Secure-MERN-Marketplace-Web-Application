@@ -1,3 +1,7 @@
+//-----------------------------------------------------------
+//IncomePage.jsx
+//-----------------------------------------------------------
+
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { bookingsApi } from '../../api';
@@ -11,6 +15,8 @@ import { LoadingBlock, ServerErrorState } from '../../components/ui/States';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { ChipFilter } from '../../components/ui/Tabs';
 
+/**=========================================================================**/
+// The filter chips above the bookings table and which bookings each one shows.
 const FILTERS = [
   { value: 'all', label: 'All', match: () => true },
   { value: 'upcoming', label: 'Upcoming', match: (b) => b.status === 'pending' || b.status === 'confirmed' },
@@ -18,7 +24,12 @@ const FILTERS = [
   { value: 'cancelled', label: 'Cancelled', match: (b) => b.status === 'cancelled' },
 ];
 
-function Stat({ label, value }) {
+
+
+// ----------------------------------------------------------------//
+// One headline figure (label and amount) at the top of the page.
+function Stat({ label, value })
+{
   return (
     <div className="stat">
       <p className="stat__label">{label}</p>
@@ -29,7 +40,12 @@ function Stat({ label, value }) {
   );
 }
 
-function NoBookings() {
+
+
+// ----------------------------------------------------------------//
+// Shown to a freelancer who has no bookings yet.
+function NoBookings()
+{
   return (
     <div className="no-bookings">
       <div className="no-bookings__art" aria-hidden="true">
@@ -57,17 +73,25 @@ function NoBookings() {
   );
 }
 
-export default function IncomePage() {
+
+
+// ----------------------------------------------------------------//
+// The freelancer's income: earnings after the HustleHub+ fee and the bookings they have received, with receipts.
+export default function IncomePage()
+{
   const { data, error, loading, reload } = useApi(() => bookingsApi.received(), []);
   const [filter, setFilter] = useState('all');
   const [receipt, setReceipt] = useState(null);
 
   const bookings = data?.bookings || [];
   const summary = data?.summary || { totalEarned: 0, monthEarned: 0, monthLabel: formatMonthYear() };
-  const filters = FILTERS.filter((f) => f.value !== 'cancelled' || bookings.some(f.match)).map((f) => ({
+
+  const filters = FILTERS.filter((f) => f.value !== 'cancelled' || bookings.some(f.match)).map((f) =>
+  ({
     ...f,
     count: bookings.filter(f.match).length,
   }));
+
   const rows = bookings.filter(FILTERS.find((f) => f.value === filter).match);
 
   return (
@@ -165,3 +189,5 @@ export default function IncomePage() {
     </div>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

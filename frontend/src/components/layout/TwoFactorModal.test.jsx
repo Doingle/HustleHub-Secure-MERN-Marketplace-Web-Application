@@ -1,3 +1,7 @@
+//-----------------------------------------------------------
+//TwoFactorModal.test.jsx
+//-----------------------------------------------------------
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -5,23 +9,37 @@ import { tokenStore, twoFactorApi } from '../../api';
 import { ToastProvider } from '../../context/ToastContext';
 import { TwoFactorModal } from './TwoFactorModal';
 
-afterEach(() => {
+// ----------------------------------------------------------------//
+// Undo spies and log out after each test.
+afterEach(() =>
+{
   vi.restoreAllMocks();
   tokenStore.clear();
 });
 
-describe('TwoFactorModal', () => {
-  it('allows setting up two factor when currently off', async () => {
+
+
+// ----------------------------------------------------------------//
+// Tests the two-factor settings dialog: turning it on, turning it off, and roles that are not allowed to turn it
+// off.
+describe('TwoFactorModal', () =>
+{
+  it('allows setting up two factor when currently off', async () =>
+  {
     const onClose = vi.fn();
     const user = userEvent.setup();
 
-    vi.spyOn(twoFactorApi, 'status').mockResolvedValue({
+    vi.spyOn(twoFactorApi, 'status').mockResolvedValue(
+    {
       twoFactor: { enabled: false, required: false },
     });
-    vi.spyOn(twoFactorApi, 'setup').mockResolvedValue({
+
+    vi.spyOn(twoFactorApi, 'setup').mockResolvedValue(
+    {
       secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
       otpauthUrl: 'otpauth://totp/HustleHub%2B%3Aa%40b.c?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
     });
+
     vi.spyOn(twoFactorApi, 'enable').mockResolvedValue({ twoFactorEnabled: true });
 
     render(
@@ -37,13 +55,16 @@ describe('TwoFactorModal', () => {
     expect(await screen.findByText('Two factor authentication is on')).toBeInTheDocument();
   });
 
-  it('allows turning off two factor with password and code when enabled and not required', async () => {
+  it('allows turning off two factor with password and code when enabled and not required', async () =>
+  {
     const onClose = vi.fn();
     const user = userEvent.setup();
 
-    vi.spyOn(twoFactorApi, 'status').mockResolvedValue({
+    vi.spyOn(twoFactorApi, 'status').mockResolvedValue(
+    {
       twoFactor: { enabled: true, required: false },
     });
+
     const disableSpy = vi.spyOn(twoFactorApi, 'disable').mockResolvedValue({ twoFactorEnabled: false });
 
     render(
@@ -61,10 +82,12 @@ describe('TwoFactorModal', () => {
     expect(await screen.findByText('Two factor authentication is off')).toBeInTheDocument();
   });
 
-  it('hides turn off button when two factor is required for the account role', async () => {
+  it('hides turn off button when two factor is required for the account role', async () =>
+  {
     const onClose = vi.fn();
 
-    vi.spyOn(twoFactorApi, 'status').mockResolvedValue({
+    vi.spyOn(twoFactorApi, 'status').mockResolvedValue(
+    {
       twoFactor: { enabled: true, required: true },
     });
 
@@ -79,3 +102,5 @@ describe('TwoFactorModal', () => {
     expect(screen.getByText('Your account type must keep two factor authentication on.')).toBeInTheDocument();
   });
 });
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

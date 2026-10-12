@@ -1,11 +1,21 @@
+//-----------------------------------------------------------
+//useMediaQuery.js
+//-----------------------------------------------------------
+
 import { useEffect, useState } from 'react';
 
-export function useMediaQuery(query) {
+// ----------------------------------------------------------------//
+// True while the CSS media query matches, updating as the window changes.
+export function useMediaQuery(query)
+{
   const get = () => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(query).matches : true);
   const [matches, setMatches] = useState(get);
 
-  useEffect(() => {
-    if (!window.matchMedia) return undefined;
+  useEffect(() =>
+  {
+    if (!window.matchMedia)
+      return undefined;
+
     const mql = window.matchMedia(query);
     const onChange = () => setMatches(mql.matches);
     onChange();
@@ -15,3 +25,5 @@ export function useMediaQuery(query) {
 
   return matches;
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

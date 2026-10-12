@@ -1,3 +1,7 @@
+//-----------------------------------------------------------
+//GigPanel.jsx
+//-----------------------------------------------------------
+
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Check, Flag, Pencil, Share, X } from 'lucide-react';
@@ -15,7 +19,10 @@ import { BookingModal } from './BookingModal';
 import { ReceiptModal } from './ReceiptModal';
 import { ReportGigModal } from './ReportGigModal';
 
-function PanelSkeleton() {
+// ----------------------------------------------------------------//
+// Grey placeholder shown while a gig's details load.
+function PanelSkeleton()
+{
   return (
     <div className="gig-panel__body" aria-busy="true">
       <div className="skeleton" style={{ aspectRatio: '4 / 3', borderRadius: 16 }} />
@@ -27,15 +34,22 @@ function PanelSkeleton() {
   );
 }
 
-function defaultPackage(gig) {
+
+
+// ----------------------------------------------------------------//
+// The package selected when a gig opens: Standard if the gig has one, otherwise the first.
+function defaultPackage(gig)
+{
   return (gig.packages.find((p) => p.id === 'standard') || gig.packages[0])?.id;
 }
 
-/**
- * Gig details: shown beside the feed on Explore (variant="inline") or as a drawer
- * on other pages and on phones (variant="drawer").
- */
-export function GigPanel({ gigId, onClose, linkFor, onSelectGig, variant = 'inline' }) {
+
+
+// ----------------------------------------------------------------//
+// Gig details: shown beside the feed on Explore (variant="inline") or as a drawer
+// on other pages and on phones (variant="drawer").
+export function GigPanel({ gigId, onClose, linkFor, onSelectGig, variant = 'inline' })
+{
   const { user } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
@@ -54,12 +68,17 @@ export function GigPanel({ gigId, onClose, linkFor, onSelectGig, variant = 'inli
   const images = gig?.images?.length ? gig.images : [{ src: null, alt: '' }];
   const category = gig ? getCategory(gig.category) : null;
 
-  async function share() {
+  async function share()
+  {
     const url = `${window.location.origin}/explore?gig=${encodeURIComponent(gigId)}`;
-    try {
+
+    try
+    {
       await navigator.clipboard.writeText(url);
       toast.show('Link copied. Share it with anyone who has an account.', { tone: 'success' });
-    } catch {
+    }
+    catch
+    {
       toast.show('Couldn’t copy the link. Copy it from the address bar instead.', { tone: 'error' });
     }
   }
@@ -157,8 +176,10 @@ export function GigPanel({ gigId, onClose, linkFor, onSelectGig, variant = 'inli
                 Choose a package
               </h3>
               <div className="packages" role="radiogroup" aria-labelledby={`pkg-label-${gig.id}`}>
-                {gig.packages.map((p) => {
+                {gig.packages.map((p) =>
+                {
                   const selected = selectedPkg?.id === p.id;
+
                   return (
                     <label key={p.id} className={`radio-card package ${selected ? 'radio-card--selected' : ''}`}>
                       <input
@@ -200,7 +221,8 @@ export function GigPanel({ gigId, onClose, linkFor, onSelectGig, variant = 'inli
                 <div className="gig-panel__section">
                   <h3 className="gig-panel__h">More from {gig.owner.displayName}</h3>
                   <div className="more-from">
-                    {gig.moreFromOwner.map((g) => {
+                    {gig.moreFromOwner.map((g) =>
+                    {
                       const inner = (
                         <>
                           <CoverImage src={g.coverUrl} alt="" category={g.category} className="more-card__cover" width={300} iconSize={24} />
@@ -208,6 +230,7 @@ export function GigPanel({ gigId, onClose, linkFor, onSelectGig, variant = 'inli
                           <span className="more-card__price">{formatFrom(g.fromPrice)}</span>
                         </>
                       );
+
                       return linkFor ? (
                         <Link key={g.id} to={linkFor(g.id)} className="more-card">
                           {inner}
@@ -280,3 +303,5 @@ export function GigPanel({ gigId, onClose, linkFor, onSelectGig, variant = 'inli
     </section>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

@@ -1,3 +1,7 @@
+//-----------------------------------------------------------
+//MyBookingsPage.jsx
+//-----------------------------------------------------------
+
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { bookingsApi } from '../../api';
@@ -10,19 +14,31 @@ import { LoadingBlock, ServerErrorState } from '../../components/ui/States';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Tabs } from '../../components/ui/Tabs';
 
+/**=========================================================================**/
+// The tabs on the page and which bookings belong in each.
 const TABS = [
   { value: 'upcoming', label: 'Upcoming', match: (b) => b.status === 'pending' || b.status === 'confirmed' },
   { value: 'completed', label: 'Completed', match: (b) => b.status === 'completed' },
   { value: 'cancelled', label: 'Cancelled', match: (b) => b.status === 'cancelled' },
 ];
 
-const EMPTY_TAB = {
+
+
+/**=========================================================================**/
+// Heading and text shown when a tab has no bookings.
+const EMPTY_TAB =
+{
   upcoming: ['No upcoming bookings', 'Bookings you make show up here until the work is delivered.'],
   completed: ['No completed bookings yet', 'A booking moves here once the freelancer has delivered the work.'],
   cancelled: ['No cancelled bookings', 'Bookings that are cancelled show up here, with their receipts.'],
 };
 
-function FirstVisit() {
+
+
+// ----------------------------------------------------------------//
+// Shown to a client who has not booked anything yet.
+function FirstVisit()
+{
   return (
     <div className="state state--center first-visit">
       <div className="receipt-art" aria-hidden="true">
@@ -46,7 +62,12 @@ function FirstVisit() {
   );
 }
 
-export default function MyBookingsPage() {
+
+
+// ----------------------------------------------------------------//
+// The client's bookings, split into upcoming, completed and cancelled, each with its receipt.
+export default function MyBookingsPage()
+{
   const { data, error, loading, reload } = useApi(() => bookingsApi.mine(), []);
   const [tab, setTab] = useState('upcoming');
   const [receipt, setReceipt] = useState(null);
@@ -54,6 +75,7 @@ export default function MyBookingsPage() {
   const bookings = data?.bookings || [];
   const counts = Object.fromEntries(TABS.map((t) => [t.value, bookings.filter(t.match).length]));
   const current = TABS.find((t) => t.value === tab);
+
   const rows = bookings
     .filter(current.match)
     // Upcoming: soonest start first. History: most recent first.
@@ -157,3 +179,5 @@ export default function MyBookingsPage() {
     </div>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

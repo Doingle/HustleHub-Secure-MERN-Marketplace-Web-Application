@@ -1,8 +1,14 @@
+//-----------------------------------------------------------
+//CoverImage.jsx
+//-----------------------------------------------------------
+
 import { useState } from 'react';
 import { FileText } from 'lucide-react';
 import { getCategory } from '../../constants/categories';
 import { imageSrcSet, imageUrl } from '../../utils/images';
 
+// ----------------------------------------------------------------//
+// A gig's cover image, with a category-coloured placeholder while it loads, if it fails or when there is none.
 export function CoverImage({
   src,
   alt = '',
@@ -16,7 +22,8 @@ export function CoverImage({
   className = '',
   style,
   children,
-}) {
+})
+{
   const [failedSrc, setFailedSrc] = useState(null);
   const [loadedSrc, setLoadedSrc] = useState(null);
   const cat = getCategory(category);
@@ -49,3 +56,5 @@ export function CoverImage({
     </div>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

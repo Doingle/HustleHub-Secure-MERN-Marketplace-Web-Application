@@ -1,9 +1,18 @@
+//-----------------------------------------------------------
+//PasswordStrength.jsx
+//-----------------------------------------------------------
+
 import { Check, Circle } from 'lucide-react';
 import { passwordStrength } from '../../utils/validation';
 
 const TONE = ['muted', 'weak', 'fair', 'good', 'good'];
 
-export function PasswordStrength({ value, id }) {
+
+
+// ----------------------------------------------------------------//
+// Strength meter and rule checklist shown under the password field while signing up.
+export function PasswordStrength({ value, id })
+{
   const { score, label, rules } = passwordStrength(value);
   const tone = TONE[score];
 
@@ -34,3 +43,4 @@ export function PasswordStrength({ value, id }) {
   );
 }
 
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

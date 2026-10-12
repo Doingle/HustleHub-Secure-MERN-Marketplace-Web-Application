@@ -1,3 +1,7 @@
+//-----------------------------------------------------------
+//LoginPage.jsx
+//-----------------------------------------------------------
+
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CircleAlert, Lock, Timer } from 'lucide-react';
@@ -8,22 +12,40 @@ import { TwoFactorLoginStep } from '../../components/auth/TwoFactorLoginStep';
 import { Field, PasswordInput } from '../../components/ui/Field';
 import { validateEmail } from '../../utils/validation';
 
-function useCountdown(until) {
+// ----------------------------------------------------------------//
+// Seconds left until `until`, updated every second (0 when there is nothing to wait for).
+function useCountdown(until)
+{
   const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!until) return undefined;
+
+  useEffect(() =>
+  {
+    if (!until)
+      return undefined;
+
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, [until]);
+
   const remaining = until ? Math.max(0, Math.ceil((until - now) / 1000)) : 0;
   return remaining;
 }
 
-function mmss(seconds) {
+
+
+// ----------------------------------------------------------------//
+// Formats seconds as minutes and seconds, like 14:05.
+function mmss(seconds)
+{
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-export default function LoginPage() {
+
+
+// ----------------------------------------------------------------//
+// The login form, with the pause after too many attempts and the two-factor step.
+export default function LoginPage()
+{
   const { login, pendingTwoFactor } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -37,46 +59,70 @@ export default function LoginPage() {
   const locked = remaining > 0;
 
   // Same landing for a password only login and for one finished with a 2FA code.
-  function finishLogin(user) {
+  function finishLogin(user)
+  {
     navigate(landingFor(user, params.get('next')), { replace: true });
   }
 
-  async function onSubmit(e) {
+  async function onSubmit(e)
+  {
     e.preventDefault();
-    if (locked || submitting) return;
 
-    const next = {
+    if (locked || submitting)
+      return;
+
+    const next =
+    {
       email: validateEmail(email),
       password: password ? null : 'Enter your password.',
     };
+
     setErrors(next);
     setFormError('');
-    if (next.email || next.password) return;
+
+    if (next.email || next.password)
+      return;
 
     setSubmitting(true);
-    try {
+
+    try
+    {
       const user = await login(email.trim(), password);
+
       // No user yet means the 2FA step is showing next.
-      if (!user) {
+      if (!user)
+      {
         setPassword('');
         return;
       }
+
       finishLogin(user);
-    } catch (err) {
+    }
+    catch (err)
+    {
       setPassword('');
-      if (err.status === 429) {
+
+      if (err.status === 429)
+      {
         setLockedUntil(Date.now() + (err.retryAfter || 15 * 60) * 1000);
-      } else if (err.status === 401 || err.status === 400) {
+      }
+      else if (err.status === 401 || err.status === 400)
+      {
         setFormError('Email or password is incorrect. Check both and try again.');
-      } else {
+      }
+      else
+      {
         setFormError(err.message);
       }
-    } finally {
+    }
+    finally
+    {
       setSubmitting(false);
     }
   }
 
-  if (pendingTwoFactor) {
+  if (pendingTwoFactor)
+  {
     return (
       <AuthLayout showcase={<ClientShowcase />}>
         <TwoFactorLoginStep onSignedIn={finishLogin} />
@@ -147,3 +193,5 @@ export default function LoginPage() {
     </AuthLayout>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

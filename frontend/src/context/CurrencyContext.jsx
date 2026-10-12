@@ -1,3 +1,7 @@
+//-----------------------------------------------------------
+//CurrencyContext.jsx
+//-----------------------------------------------------------
+
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { currencyApi } from '../api';
 import { BASE_CURRENCY, CURRENCIES, isSupportedCurrency } from '../constants/currencies';
@@ -10,20 +14,23 @@ const CurrencyContext = createContext(null);
 const NO_RATES = { status: 'idle', rates: null, updatedAt: null, source: null, stale: false };
 
 
-function cleanRates(data) 
+
+// ----------------------------------------------------------------//
+// Keeps only supported currencies with usable rates from the API's reply, so nothing unexpected reaches the UI.
+function cleanRates(data)
 {
   const raw = data && typeof data.rates === 'object' ? data.rates : null;
   const rates = { [BASE_CURRENCY]: 1 };
 
-  if (raw) 
+  if (raw)
   {
-    for (const { code } of CURRENCIES) 
+    for (const { code } of CURRENCIES)
     {
-      if (code !== BASE_CURRENCY && Object.hasOwn(raw, code) && isValidRate(raw[code])) 
+      if (code !== BASE_CURRENCY && Object.hasOwn(raw, code) && isValidRate(raw[code]))
         rates[code] = raw[code];
     }
   }
-  
+
   return {
     status: 'ready',
     rates,
@@ -33,15 +40,20 @@ function cleanRates(data)
   };
 }
 
-export function CurrencyProvider({ children }) 
+
+
+// ----------------------------------------------------------------//
+// Loads the exchange rates for the logged-in user and gives the app price formatting in their chosen currency.
+export function CurrencyProvider({ children })
 {
   const { user, updateUser } = useAuth();
   const userId = user?.id;
   const [state, setState] = useState(NO_RATES);
   const [nonce, setNonce] = useState(0);
 
-  useEffect(() => {
-    if (!userId) 
+  useEffect(() =>
+  {
+    if (!userId)
     {
       setState(NO_RATES);
       return undefined;
@@ -55,7 +67,9 @@ export function CurrencyProvider({ children })
 
       () => active && setState({ ...NO_RATES, status: 'unavailable' }),
     );
-    return () => {
+
+    return () =>
+    {
       active = false;
     };
   }, [userId, nonce]);
@@ -63,9 +77,10 @@ export function CurrencyProvider({ children })
   const reloadRates = useCallback(() => setNonce((n) => n + 1), []);
 
   const saveCurrency = useCallback(
-    async (code) => {
+    async (code) =>
+    {
 
-      if (!isSupportedCurrency(code)) 
+      if (!isSupportedCurrency(code))
         throw new Error('Choose a currency from the list.');
 
       const { preferredCurrency } = await currencyApi.setPreference(code);
@@ -79,17 +94,20 @@ export function CurrencyProvider({ children })
 
   const preferred = isSupportedCurrency(user?.preferredCurrency) ? user.preferredCurrency : BASE_CURRENCY;
 
-  const value = useMemo(() => {
+  const value = useMemo(() =>
+  {
     // Rand while rates load, or when the chosen currency has no usable rate.
     const display = preferred !== BASE_CURRENCY && isValidRate(state.rates?.[preferred]) ? preferred : BASE_CURRENCY;
-    const approx = (zar) => 
+
+    const approx = (zar) =>
     {
-      if (display === BASE_CURRENCY) 
+      if (display === BASE_CURRENCY)
         return null;
-    
+
       const converted = convertFromRand(zar, display, state.rates);
       return converted === null ? null : `≈ ${formatInCurrency(converted, display)}`;
     };
+
     const formatPrice = (zar) => approx(zar) ?? formatMoney(zar);
 
     return {
@@ -109,7 +127,11 @@ export function CurrencyProvider({ children })
   return <CurrencyContext.Provider value={value}>{children}</CurrencyContext.Provider>;
 }
 
-const RAND_ONLY = 
+
+
+/**=========================================================================**/
+// What useCurrency() returns outside a provider: rand only, no conversion.
+const RAND_ONLY =
 {
   ...NO_RATES,
   currency: BASE_CURRENCY,
@@ -117,14 +139,22 @@ const RAND_ONLY =
   formatPrice: formatMoney,
   formatFrom: formatFromPrice,
   approx: () => null,
-  saveCurrency: async () => {
+
+  saveCurrency: async () =>
+  {
     throw new Error('Currency settings are not available here.');
   },
+
   reloadRates: () => {},
 };
 
-/** Outside a CurrencyProvider everything is simply shown in rand. */
-export function useCurrency() 
+
+
+// ----------------------------------------------------------------//
+// Outside a CurrencyProvider everything is simply shown in rand.
+export function useCurrency()
 {
   return useContext(CurrencyContext) || RAND_ONLY;
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

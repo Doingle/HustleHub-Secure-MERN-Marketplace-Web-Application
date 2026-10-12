@@ -74,6 +74,7 @@
   <li><a href="#bookings-and-transactions">Bookings and Transactions</a></li>
   <li><a href="#code-structure">Code Structure</a></li>
   <li><a href="#postman-testing">Postman Testing</a></li>
+  <li><a href="#frontend-testing">Frontend Testing</a></li>
   <li><a href="#video-demonstration">Video Demonstration</a></li>
   <li><a href="#references">References</a></li>
 </ol>
@@ -169,18 +170,29 @@ npm run seed:admin
 ```
 Running it again changes nothing.
 
-### 8. Run the frontend (development)
+### 8. Load the demo data (development only)
+The demo users, gigs, bookings, payments and reports live in MongoDB, not in the browser. Set a `DEMO_PASSWORD` of at least 12 characters in `.env` (every demo account gets it, so pick your own and never reuse a real one), then:
+```bash
+npm run seed:demo
+```
+Running it again changes nothing. To delete the demo records and load them fresh:
+```bash
+npm run seed:demo -- --reset
+```
+`--reset` only removes the demo accounts (matched by email) and whatever is linked to them. The script refuses to run when `NODE_ENV=production`, creates no admin (see step 7), and stores the password as an Argon2id hash like any other account. The records are in `backend/scripts/seed/demoData.js`; log in with any email from that file, for example `n.khumalo@gmail.com` (client) or `lerato.mokoena@outlook.com` (freelancer).
+
+### 9. Run the frontend (development)
 ```bash
 cd ../frontend
 npm install
 npm run dev
 ```
-Open `http://localhost:5173`. By default the frontend uses its in-browser mock API. To use the real backend, start it first and set `VITE_USE_MOCKS=false` (for example in `frontend/.env.local`). Requests go to `/api` and Vite proxies them to the backend.
+Open `http://localhost:5173`. Start the backend first: the frontend always talks to the real API. Requests go to `/api` and Vite proxies them to the backend.
 
-### 9. Run the built app under the Content Security Policy
+### 10. Run the built app under the Content Security Policy
 ```bash
 cd ../frontend
-VITE_USE_MOCKS=false npm run build
+npm run build
 cd ../backend
 npm start
 ```
@@ -612,6 +624,9 @@ Uses Node's built-in test runner, so there is nothing to install and no database
 cd frontend
 npm test
 ```
+[View the Frontend Testing Screenshots](FrontendTests/TestsPassed.png)
+
+
 Runs the Vitest suite (component rendering, form input and submission, and API client behaviour).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>

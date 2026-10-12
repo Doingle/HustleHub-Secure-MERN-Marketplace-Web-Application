@@ -1,7 +1,14 @@
+//-----------------------------------------------------------
+//States.jsx
+//-----------------------------------------------------------
+
 import { Lock, TriangleAlert } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
-export function LoadingBlock({ label = 'Loading' }) {
+// ----------------------------------------------------------------//
+// Spinner with a label for screen readers, shown while something loads.
+export function LoadingBlock({ label = 'Loading' })
+{
   return (
     <div className="loading-block" role="status">
       <span className="spinner" aria-hidden="true" />
@@ -10,9 +17,14 @@ export function LoadingBlock({ label = 'Loading' }) {
   );
 }
 
-/** SERVER ERROR (500) — "This is on our side, not yours." */
-export function ServerErrorState({ error, onRetry, compact = false }) {
+
+
+// ----------------------------------------------------------------//
+// SERVER ERROR (500) — "This is on our side, not yours."
+export function ServerErrorState({ error, onRetry, compact = false })
+{
   const reference = error?.requestId || (error?.isNetworkError ? 'ERR-OFFLINE' : 'ERR-UNKNOWN');
+
   const body = (
     <div className="state" role="alert">
       <h2 className="state__title">
@@ -34,7 +46,10 @@ export function ServerErrorState({ error, onRetry, compact = false }) {
       ) : null}
     </div>
   );
-  if (compact) return body;
+
+  if (compact)
+    return body;
+
   return (
     <div className="state-page">
       <div className="state-card">{body}</div>
@@ -42,8 +57,12 @@ export function ServerErrorState({ error, onRetry, compact = false }) {
   );
 }
 
-/** ACCESS DENIED (403) */
-export function ForbiddenState({ title = 'You can’t open this page', text, backTo = '/', backLabel = 'Back to explore' }) {
+
+
+// ----------------------------------------------------------------//
+// ACCESS DENIED (403)
+export function ForbiddenState({ title = 'You can’t open this page', text, backTo = '/', backLabel = 'Back to explore' })
+{
   return (
     <div className="state-page">
       <div className="state-card">
@@ -64,12 +83,19 @@ export function ForbiddenState({ title = 'You can’t open this page', text, bac
   );
 }
 
-/** Shows the right state for an ApiError: 403, 404 or server error. */
-export function ErrorState({ error, onRetry, backTo, backLabel }) {
-  if (error?.status === 403) {
+
+
+// ----------------------------------------------------------------//
+// Shows the right state for an ApiError: 403, 404 or server error.
+export function ErrorState({ error, onRetry, backTo, backLabel })
+{
+  if (error?.status === 403)
+  {
     return <ForbiddenState title="You can’t open this" text={error.message} backTo={backTo} backLabel={backLabel} />;
   }
-  if (error?.status === 404) {
+
+  if (error?.status === 404)
+  {
     return (
       <div className="state-page">
         <div className="state-card">
@@ -86,5 +112,8 @@ export function ErrorState({ error, onRetry, backTo, backLabel }) {
       </div>
     );
   }
+
   return <ServerErrorState error={error} onRetry={onRetry} />;
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

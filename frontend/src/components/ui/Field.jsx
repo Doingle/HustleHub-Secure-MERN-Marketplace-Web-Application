@@ -1,15 +1,26 @@
+//-----------------------------------------------------------
+//Field.jsx
+//-----------------------------------------------------------
+
 import { useState } from 'react';
 import { CircleAlert, Eye, EyeOff } from 'lucide-react';
 import { groupDigits } from '../../utils/format';
 
-export function Field({ id, label, labelExtra, hint, error, count, max, className = '', children }) {
+// ----------------------------------------------------------------//
+// Wraps a form input with its label, hint or error message and optional character count, linked up for screen
+// readers.
+export function Field({ id, label, labelExtra, hint, error, count, max, className = '', children })
+{
   const errorId = error ? `${id}-error` : undefined;
   const hintId = hint && !error ? `${id}-hint` : undefined;
-  const a11y = {
+
+  const a11y =
+  {
     id,
     'aria-invalid': error ? true : undefined,
     'aria-describedby': [errorId, hintId].filter(Boolean).join(' ') || undefined,
   };
+
   const showFoot = error || hint || max;
 
   return (
@@ -46,8 +57,14 @@ export function Field({ id, label, labelExtra, hint, error, count, max, classNam
   );
 }
 
-export function PasswordInput({ value, onChange, placeholder = 'Your password', autoComplete = 'current-password', ...rest }) {
+
+
+// ----------------------------------------------------------------//
+// Password input with a Show / Hide button.
+export function PasswordInput({ value, onChange, placeholder = 'Your password', autoComplete = 'current-password', ...rest })
+{
   const [visible, setVisible] = useState(false);
+
   return (
     <div className="password-input">
       <input
@@ -74,3 +91,5 @@ export function PasswordInput({ value, onChange, placeholder = 'Your password', 
     </div>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

@@ -1,15 +1,23 @@
+//-----------------------------------------------------------
+//Tabs.jsx
+//-----------------------------------------------------------
+
 import { useRef } from 'react';
 
-/**
- * Tabs switch between views of the same data (underlined, with a count tag).
- * options: [{ value, label, count }]
- */
-export function Tabs({ label, options, value, onChange, idPrefix = 'tab' }) {
+// ----------------------------------------------------------------//
+// Tabs switch between views of the same data (underlined, with a count tag).
+// options: [{ value, label, count }]
+export function Tabs({ label, options, value, onChange, idPrefix = 'tab' })
+{
   const refs = useRef([]);
 
-  function onKeyDown(e, index) {
+  function onKeyDown(e, index)
+  {
     const delta = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-    if (!delta) return;
+
+    if (!delta)
+      return;
+
     e.preventDefault();
     const next = (index + delta + options.length) % options.length;
     refs.current[next]?.focus();
@@ -18,12 +26,15 @@ export function Tabs({ label, options, value, onChange, idPrefix = 'tab' }) {
 
   return (
     <div className="tabs" role="tablist" aria-label={label}>
-      {options.map((opt, i) => {
+      {options.map((opt, i) =>
+      {
         const selected = opt.value === value;
+
         return (
           <button
             key={opt.value}
-            ref={(el) => {
+            ref={(el) =>
+            {
               refs.current[i] = el;
             }}
             type="button"
@@ -44,8 +55,12 @@ export function Tabs({ label, options, value, onChange, idPrefix = 'tab' }) {
   );
 }
 
-/** Chips filter a list in place ("All · 6", "Upcoming · 3"). */
-export function ChipFilter({ label, options, value, onChange, size }) {
+
+
+// ----------------------------------------------------------------//
+// Chips filter a list in place ("All · 6", "Upcoming · 3").
+export function ChipFilter({ label, options, value, onChange, size })
+{
   return (
     <div className="chip-row" role="group" aria-label={label}>
       {options.map((opt) => (
@@ -63,3 +78,5 @@ export function ChipFilter({ label, options, value, onChange, size }) {
     </div>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

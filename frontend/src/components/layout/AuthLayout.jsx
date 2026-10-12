@@ -1,7 +1,13 @@
+//-----------------------------------------------------------
+//AuthLayout.jsx
+//-----------------------------------------------------------
+
 import { Logo } from '../ui/Logo';
 
-/** Split screen: artwork on the left, the form on the right. */
-export function AuthLayout({ showcase, wide = false, children }) {
+// ----------------------------------------------------------------//
+// Split screen: artwork on the left, the form on the right.
+export function AuthLayout({ showcase, wide = false, children })
+{
   return (
     <div className={`auth ${wide ? 'auth--wide' : ''}`}>
       <aside className="auth__art">{showcase}</aside>
@@ -14,3 +20,5 @@ export function AuthLayout({ showcase, wide = false, children }) {
     </div>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

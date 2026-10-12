@@ -1,17 +1,31 @@
+//-----------------------------------------------------------
+//Guards.test.jsx
+//-----------------------------------------------------------
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, screen } from '@testing-library/react';
 import { tokenStore } from '../../api';
 import { loginAs, renderApp } from '../../test/renderApp';
 
-afterEach(() => {
+// ----------------------------------------------------------------//
+// Put the real timers and fetch back and log out after each test.
+afterEach(() =>
+{
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   tokenStore.clear();
 });
 
-describe('idle timeout', () => {
-  it('ends the session after 15 idle minutes, including on the gig editor', async () => {
+
+
+// ----------------------------------------------------------------//
+// Tests that a session left idle is ended automatically.
+describe('idle timeout', () =>
+{
+  it('ends the session after 15 idle minutes, including on the gig editor', async () =>
+  {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    await loginAs('freelancer');
+    loginAs('freelancer');
     renderApp('/freelancer/gigs/new');
     expect(await screen.findByRole('heading', { name: 'Create a gig' })).toBeInTheDocument();
 
@@ -23,3 +37,5 @@ describe('idle timeout', () => {
     expect(tokenStore.getToken()).toBeNull();
   });
 });
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

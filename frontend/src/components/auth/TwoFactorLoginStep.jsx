@@ -1,3 +1,7 @@
+//-----------------------------------------------------------
+//TwoFactorLoginStep.jsx
+//-----------------------------------------------------------
+
 import { useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { twoFactorApi } from '../../api';
@@ -5,36 +9,50 @@ import { useAuth } from '../../context/AuthContext';
 import { codeErrorMessage } from '../../utils/twoFactor';
 import { CodeField, TwoFactorSetup } from './TwoFactorFields';
 
-/** Second login step: a code for 2FA accounts, or first time setup for roles that require it. */
-export function TwoFactorLoginStep({ onSignedIn }) {
+// ----------------------------------------------------------------//
+// Second login step: a code for 2FA accounts, or first time setup for roles that require it.
+export function TwoFactorLoginStep({ onSignedIn })
+{
   const { pendingTwoFactor, startSession, cancelTwoFactor } = useAuth();
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  function finish({ token, user }) {
+  function finish({ token, user })
+  {
     onSignedIn(startSession(token, user));
   }
 
-  async function onSubmit(e) {
+  async function onSubmit(e)
+  {
     e.preventDefault();
-    if (submitting) return;
-    if (code.length !== 6) {
+
+    if (submitting)
+      return;
+
+    if (code.length !== 6)
+    {
       setError('Enter the 6 digit code from your app.');
       return;
     }
+
     setSubmitting(true);
     setError('');
-    try {
+
+    try
+    {
       finish(await twoFactorApi.verify(code, pendingTwoFactor.token));
-    } catch (err) {
+    }
+    catch (err)
+    {
       setCode('');
       setError(codeErrorMessage(err));
       setSubmitting(false);
     }
   }
 
-  if (pendingTwoFactor.stage === 'setup') {
+  if (pendingTwoFactor.stage === 'setup')
+  {
     return (
       <>
         <h1 className="auth__title">Set up two factor authentication</h1>
@@ -52,7 +70,8 @@ export function TwoFactorLoginStep({ onSignedIn }) {
         <CodeField
           id="login-code"
           value={code}
-          onChange={(v) => {
+          onChange={(v) =>
+          {
             setCode(v);
             setError('');
           }}
@@ -77,3 +96,5 @@ export function TwoFactorLoginStep({ onSignedIn }) {
     </>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

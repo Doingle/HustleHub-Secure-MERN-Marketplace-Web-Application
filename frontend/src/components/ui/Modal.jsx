@@ -1,35 +1,59 @@
+//-----------------------------------------------------------
+//Modal.jsx
+//-----------------------------------------------------------
+
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
+/**=========================================================================**/
+// Selector for everything inside a dialog that can take keyboard focus.
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function Modal({ onClose, labelledBy, describedBy, dismissible = true, size, layout = 'dialog', className = '', children }) {
+
+
+// ----------------------------------------------------------------//
+// Accessible dialog shell: keeps focus inside, closes on Escape or a click outside, stops the page scrolling and
+// returns focus when it closes.
+export function Modal({ onClose, labelledBy, describedBy, dismissible = true, size, layout = 'dialog', className = '', children })
+{
   const ref = useRef(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
-  useEffect(() => {
+  useEffect(() =>
+  {
     const node = ref.current;
     const opener = document.activeElement;
     const first = node.querySelector('[data-autofocus]') || node.querySelector(FOCUSABLE) || node;
     first.focus();
 
-    const onKey = (e) => {
-      if (e.key === 'Escape' && dismissible) {
+    const onKey = (e) =>
+    {
+      if (e.key === 'Escape' && dismissible)
+      {
         e.stopPropagation();
         onCloseRef.current?.();
       }
-      if (e.key === 'Tab') {
+
+      if (e.key === 'Tab')
+      {
         const items = [...node.querySelectorAll(FOCUSABLE)];
-        if (!items.length) return;
+
+        if (!items.length)
+          return;
+
         const firstItem = items[0];
         const lastItem = items[items.length - 1];
-        if (e.shiftKey && document.activeElement === firstItem) {
+
+        if (e.shiftKey && document.activeElement === firstItem)
+        {
           e.preventDefault();
           lastItem.focus();
-        } else if (!e.shiftKey && document.activeElement === lastItem) {
+        }
+        else if (!e.shiftKey && document.activeElement === lastItem)
+        {
           e.preventDefault();
           firstItem.focus();
         }
@@ -39,18 +63,24 @@ export function Modal({ onClose, labelledBy, describedBy, dismissible = true, si
     document.addEventListener('keydown', onKey);
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    return () => {
+
+    return () =>
+    {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = previousOverflow;
-      if (opener && typeof opener.focus === 'function' && document.contains(opener)) opener.focus();
+
+      if (opener && typeof opener.focus === 'function' && document.contains(opener))
+        opener.focus();
     };
   }, [dismissible]);
 
   return createPortal(
     <div
       className={`modal-backdrop ${layout === 'drawer' ? 'modal-backdrop--drawer' : ''}`}
-      onMouseDown={(e) => {
-        if (dismissible && e.target === e.currentTarget) onCloseRef.current?.();
+      onMouseDown={(e) =>
+      {
+        if (dismissible && e.target === e.currentTarget)
+          onCloseRef.current?.();
       }}
     >
       <div
@@ -69,7 +99,12 @@ export function Modal({ onClose, labelledBy, describedBy, dismissible = true, si
   );
 }
 
-export function ModalClose({ onClick, label = 'Close' }) {
+
+
+// ----------------------------------------------------------------//
+// The X button that closes a dialog.
+export function ModalClose({ onClick, label = 'Close' })
+{
   return (
     <button type="button" className="icon-btn" onClick={onClick} aria-label={label}>
       <X size={18} aria-hidden="true" />
@@ -77,16 +112,25 @@ export function ModalClose({ onClick, label = 'Close' }) {
   );
 }
 
-/** "Are you sure?" dialog for destructive actions. */
-export function ConfirmDialog({ title, children, confirmLabel, cancelLabel = 'Cancel', tone = 'danger', onConfirm, onClose }) {
+
+
+// ----------------------------------------------------------------//
+// "Are you sure?" dialog for destructive actions.
+export function ConfirmDialog({ title, children, confirmLabel, cancelLabel = 'Cancel', tone = 'danger', onConfirm, onClose })
+{
   const titleId = useId();
   const [busy, setBusy] = useState(false);
 
-  async function handleConfirm() {
+  async function handleConfirm()
+  {
     setBusy(true);
-    try {
+
+    try
+    {
       await onConfirm();
-    } finally {
+    }
+    finally
+    {
       setBusy(false);
     }
   }
@@ -118,3 +162,5 @@ export function ConfirmDialog({ title, children, confirmLabel, cancelLabel = 'Ca
     </Modal>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

@@ -1,3 +1,7 @@
+//-----------------------------------------------------------
+//AuthShowcase.jsx
+//-----------------------------------------------------------
+
 import { formatFromPrice, formatMoney } from '../../utils/format';
 import { getCategory } from '../../constants/categories';
 import { Avatar } from '../ui/Avatar';
@@ -7,6 +11,8 @@ import { StatusBadge } from '../ui/StatusBadge';
 // Decorative artwork for the left side of the auth pages (hidden from screen readers).
 // Covers use the pastel + line-icon style from the design rather than photos.
 
+/**=========================================================================**/
+// Sample gig cards for the client artwork, one list per column.
 const COLUMNS = [
   [
     { title: 'Logo & brand identity for small businesses', who: 'Lerato M.', tone: 0, cat: 'design', h: 190 },
@@ -25,7 +31,12 @@ const COLUMNS = [
   ],
 ];
 
-function ShowcaseCard({ card }) {
+
+
+// ----------------------------------------------------------------//
+// One sample gig card in the artwork.
+function ShowcaseCard({ card })
+{
   return (
     <div className="showcase-card">
       <CoverImage category={card.cat} iconSize={56} className="showcase-card__cover" style={{ height: card.h }}>
@@ -42,7 +53,12 @@ function ShowcaseCard({ card }) {
   );
 }
 
-export function ClientShowcase({ title = 'Book local freelancers by the package', text }) {
+
+
+// ----------------------------------------------------------------//
+// Artwork for the login and client sign-up pages: a wall of sample gig cards under a headline.
+export function ClientShowcase({ title = 'Book local freelancers by the package', text })
+{
   return (
     <div className="auth-showcase">
       <div className="showcase-grid" aria-hidden="true">
@@ -64,14 +80,24 @@ export function ClientShowcase({ title = 'Book local freelancers by the package'
   );
 }
 
+
+
+/**=========================================================================**/
+// Sample bookings for the freelancer artwork.
 const INCOME_ROWS = [
   { who: 'Nomsa K.', status: 'confirmed', amount: 2400 },
   { who: 'Sizwe M.', status: 'confirmed', amount: 1600 },
   { who: 'Thabo R.', status: 'completed', amount: 500 },
 ];
 
-export function FreelancerShowcase() {
+
+
+// ----------------------------------------------------------------//
+// Artwork for the freelancer sign-up page: a sample live gig, a new booking notice and recent income.
+export function FreelancerShowcase()
+{
   const design = getCategory('design');
+
   return (
     <div className="auth-showcase">
       <div className="fl-showcase" aria-hidden="true">
@@ -127,3 +153,5 @@ export function FreelancerShowcase() {
     </div>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

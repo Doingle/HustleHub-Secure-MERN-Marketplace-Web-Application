@@ -1,3 +1,7 @@
+//-----------------------------------------------------------
+//RegisterPage.jsx
+//-----------------------------------------------------------
+
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CircleAlert, Info } from 'lucide-react';
@@ -9,17 +13,26 @@ import { PasswordStrength } from '../../components/auth/PasswordStrength';
 import { Field, PasswordInput } from '../../components/ui/Field';
 import { fieldErrorsFromApi, validateEmail, validateFullName, validateNewPassword } from '../../utils/validation';
 
+/**=========================================================================**/
+// The two account types a visitor can sign up as.
 const ACCOUNT_TYPES = [
   { value: 'client', title: 'Client', text: 'Hire freelancers and book gigs' },
   { value: 'freelancer', title: 'Freelancer', text: 'List gigs and get booked' },
 ];
 
-export default function RegisterPage() {
+
+
+// ----------------------------------------------------------------//
+// The sign-up form: account type, name, email, password with the strength meter, and agreeing to the terms.
+export default function RegisterPage()
+{
   const { register } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const [form, setForm] = useState({
+
+  const [form, setForm] = useState(
+  {
     accountType: params.get('type') === 'freelancer' ? 'freelancer' : 'client',
     fullName: '',
     email: '',
@@ -27,17 +40,22 @@ export default function RegisterPage() {
     confirm: '',
     agree: false,
   });
+
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const set = (key) => (e) => {
+  const set = (key) => (e) =>
+  {
     const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
     setForm((f) => ({ ...f, [key]: value }));
-    if (errors[key]) setErrors((errs) => ({ ...errs, [key]: null }));
+
+    if (errors[key])
+      setErrors((errs) => ({ ...errs, [key]: null }));
   };
 
-  function validate() {
+  function validate()
+  {
     return {
       fullName: validateFullName(form.fullName),
       email: validateEmail(form.email),
@@ -51,32 +69,46 @@ export default function RegisterPage() {
     };
   }
 
-  async function onSubmit(e) {
+  async function onSubmit(e)
+  {
     e.preventDefault();
     const next = validate();
     setErrors(next);
     setFormError('');
     const firstInvalid = Object.keys(next).find((k) => next[k]);
-    if (firstInvalid) {
+
+    if (firstInvalid)
+    {
       document.getElementById(`reg-${firstInvalid}`)?.focus();
       return;
     }
 
     setSubmitting(true);
-    try {
-      const user = await register({
+
+    try
+    {
+      const user = await register(
+      {
         fullName: form.fullName.trim(),
         email: form.email.trim(),
         password: form.password,
         accountType: form.accountType,
       });
+
       toast.show(`Welcome to HustleHub+, ${user.displayName}.`, { tone: 'success' });
       navigate(homeFor(user), { replace: true });
-    } catch (err) {
-      if (err.status === 400) setErrors(fieldErrorsFromApi(err));
-      else if (err.status === 409) setErrors({ email: err.message });
-      else setFormError(err.message);
-    } finally {
+    }
+    catch (err)
+    {
+      if (err.status === 400)
+        setErrors(fieldErrorsFromApi(err));
+      else if (err.status === 409)
+        setErrors({ email: err.message });
+      else
+        setFormError(err.message);
+    }
+    finally
+    {
       setSubmitting(false);
     }
   }
@@ -98,8 +130,10 @@ export default function RegisterPage() {
         <fieldset className="account-type">
           <legend className="field-label">Account type</legend>
           <div className="account-type__options">
-            {ACCOUNT_TYPES.map((t) => {
+            {ACCOUNT_TYPES.map((t) =>
+            {
               const selected = form.accountType === t.value;
+
               return (
                 <label key={t.value} className={`radio-card account-type__card ${selected ? 'radio-card--selected' : ''}`}>
                   <input
@@ -231,3 +265,5 @@ export default function RegisterPage() {
     </AuthLayout>
   );
 }
+
+// ---------------------------------------------------- END OF FILE ----------------------------------------------------//

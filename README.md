@@ -74,6 +74,7 @@
   <li><a href="#bookings-and-transactions">Bookings and Transactions</a></li>
   <li><a href="#code-structure">Code Structure</a></li>
   <li><a href="#postman-testing">Postman Testing</a></li>
+  <li><a href="#frontend-testing">Frontend Testing</a></li>
   <li><a href="#video-demonstration">Video Demonstration</a></li>
   <li><a href="#references">References</a></li>
 </ol>
@@ -591,6 +592,8 @@ By default the test server has no exchange rate key, so the rates endpoint is ex
 cd frontend
 npm test
 ```
+
+[View the Frontend Testing Screenshots )](Frontend Tests)
 Runs the Vitest suite (component rendering, form input and submission, and API client behaviour).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>

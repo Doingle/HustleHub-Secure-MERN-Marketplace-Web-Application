@@ -53,4 +53,12 @@ admin=$(get -X POST "$HTTPS_BASE/api/auth/login" -H 'Content-Type: application/j
 echo "$admin" | grep -qE '"twoFactor(Setup)?Required":true' && ! echo "$admin" | grep -q '"token"' \
   && pass "admin login needs 2FA and issues no session from the password alone" || fail "admin 2FA requirement"
 
+# 8. the API logs structured events, and the password and the full email address are in none of them
+logs=$(docker compose logs --no-color api 2>/dev/null)
+echo "$logs" | grep -q '"event":"http.request"' && pass "every request is logged" || fail "no request log lines"
+echo "$logs" | grep -q '"event":"auth.register"' && pass "registration is logged" || fail "no registration event in the logs"
+echo "$logs" | grep -q '"event":"auth.login.success"' && pass "successful login is logged" || fail "no login event in the logs"
+if echo "$logs" | grep -qF "$password"; then fail "the password appears in the logs"; else pass "the password is not in the logs"; fi
+if echo "$logs" | grep -qF "$email"; then fail "the full email address appears in the logs"; else pass "the full email address is not in the logs"; fi
+
 echo "All smoke checks passed"

@@ -870,7 +870,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"definitely.nobody.exists@example.com\",\n  \"password\": \"GoodPass123\"\n}",
+              "raw": "{\n  \"email\": \"definitely.nobody.{{$timestamp}}@example.com\",\n  \"password\": \"GoodPass123\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

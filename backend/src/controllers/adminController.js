@@ -3,6 +3,7 @@
 //-----------------------------------------------------------
 
 const userModel = require('../models/userModel');
+const loginAttempts = require('../models/loginAttemptModel');
 const adminService = require('../services/adminService');
 const { AppError } = require('../middleware/errorMiddleware');
 const { displayName } = require('../utils/publicUser');
@@ -10,7 +11,7 @@ const { maskEmail } = require('../utils/maskEmail');
 
 //-----------------------------------------------------------
 //what an admin sees of an account: enough to tell people apart, never the full email, name or any hash
-function adminUserView(user) {
+function adminUserView(user, locked = false) {
     return {
         id: user.id,
         displayName: displayName(user.fullName),
@@ -18,6 +19,8 @@ function adminUserView(user) {
         maskedEmail: maskEmail(user.email),
         joinedAt: user.createdAt,
         status: user.status || 'active',
+        //true while too many wrong passwords have locked logins for this account
+        locked,
     };
 }
 
@@ -29,7 +32,8 @@ async function listUsers(req, res, next) {
     try {
         const { q, role, status, page, pageSize } = req.query;
         const { users, total } = await userModel.list({ q, role, status, page, pageSize });
-        res.status(200).json({ users: users.map(adminUserView), total, page, pageSize });
+        const locked = await loginAttempts.lockedEmails(users.map((user) => user.email));
+        res.status(200).json({ users: users.map((user) => adminUserView(user, locked.has(user.email))), total, page, pageSize });
     } catch (err) {
         next(err);
     }
@@ -48,7 +52,23 @@ async function setUserStatus(req, res, next) {
         }
         const updated = await userModel.updateStatus(target.id, req.body.status);
         log(req.user.id, `set user ${target.id} to ${req.body.status}`);
-        res.status(200).json({ user: adminUserView(updated) });
+        res.status(200).json({ user: adminUserView(updated, Boolean(await loginAttempts.activeLock(updated.email))) });
+    } catch (err) {
+        next(err);
+    }
+}
+
+//POST /api/admin/users/:id/unlock -> { user }
+//ends a lockout early. Safe to repeat: unlocking an account that is not locked changes nothing
+async function unlockUser(req, res, next) {
+    try {
+        const target = await userModel.findById(req.params.id);
+        if (!target) {
+            throw new AppError('User not found', 404);
+        }
+        await loginAttempts.clear(target.email);
+        log(req.user.id, `unlocked user ${target.id}`);
+        res.status(200).json({ user: adminUserView(target, false) });
     } catch (err) {
         next(err);
     }
@@ -104,4 +124,4 @@ async function dismissReport(req, res, next) {
     }
 }
 
-module.exports = { listUsers, setUserStatus, listTransactions, listGigs, removeGig, listReports, dismissReport };
+module.exports = { listUsers, setUserStatus, unlockUser, listTransactions, listGigs, removeGig, listReports, dismissReport };

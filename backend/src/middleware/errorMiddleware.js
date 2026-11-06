@@ -40,6 +40,11 @@ const errorHandler = (err, req, res, next) => {
     //client mistakes (4xx) are one quiet line each, only genuine server faults (5xx) get the full stack trace
     if (statusCode < 500) {
         console.warn(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl} -> ${statusCode} ${err.message}`);
+        //an error that says how long to wait (an account lockout) tells the client in a header and in the body, like the rate limiters do
+        if (err.retryAfterSeconds) {
+            res.setHeader('Retry-After', String(err.retryAfterSeconds));
+            return res.status(statusCode).json({ error: message, retryAfterSeconds: err.retryAfterSeconds });
+        }
         return res.status(statusCode).json({ error: message });
     }
 

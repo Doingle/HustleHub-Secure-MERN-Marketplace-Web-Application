@@ -11,6 +11,7 @@ const { idParams, listUsersQuery, updateUserStatusBody, listTransactionsQuery, l
 const {
     listUsers,
     setUserStatus,
+    unlockUser,
     listTransactions,
     listGigs,
     removeGig,
@@ -26,6 +27,7 @@ router.use(requireAuth, requireRole('admin'));
 //accounts
 router.get('/users', validate({ query: listUsersQuery }), listUsers);
 router.patch('/users/:id', validate({ params: idParams, body: updateUserStatusBody }), setUserStatus);
+router.post('/users/:id/unlock', validate({ params: idParams }), unlockUser);
 
 //money: every booking's transaction, with the HustleHub+ cut recorded on it, plus platform totals
 router.get('/transactions', validate({ query: listTransactionsQuery }), listTransactions);

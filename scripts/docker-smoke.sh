@@ -33,7 +33,7 @@ count=$(get -I "$HTTPS_BASE/api/health" | grep -ci '^content-security-policy:' |
 
 # 5. register and log in through the whole stack: nginx -> API -> MongoDB
 email="smoke_$(date +%s)_$RANDOM@example.com"
-password="Smoke-$RANDOM-Test-9x!"
+password="Cobalt-$RANDOM-Harbour-9x!"
 code=$(get -o /dev/null -w '%{http_code}' -X POST "$HTTPS_BASE/api/auth/register" -H 'Content-Type: application/json' \
   -d "{\"fullName\":\"Smoke Test\",\"email\":\"$email\",\"password\":\"$password\",\"accountType\":\"client\"}")
 [ "$code" = "201" ] && pass "registration works (201)" || fail "registration (got $code)"

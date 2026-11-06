@@ -65,6 +65,7 @@
   <li><a href="#https-implementation">HTTPS Implementation</a></li>
   <li><a href="#rate-limiting-across-the-api">Rate Limiting</a></li>
   <li><a href="#account-lockout-and-password-policy">Account Lockout and Password Policy</a></li>
+  <li><a href="#tax-estimation">Tax Estimation</a></li>
   <li><a href="#logging-and-monitoring">Logging and Monitoring</a></li>
   <li><a href="#security-headers-and-content-security-policy">Security Headers and CSP</a></li>
   <li>
@@ -413,6 +414,54 @@ Every request to the API currently carries something worth protecting.
 Without HTTPS, both of the above points would travel as plain, human-readable text. Which means anyone on the same network path could read the submitted password directly off the wire or capture the JWT and impersonate that user for the rest of that token's lifetime. TLS is what makes the entire authentication flow private.
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
+## Tax Estimation
+Freelancers are told roughly how much income tax their HustleHub+ earnings will cost, so they can set money aside. `GET /api/bookings/income/tax` (freelancers only) returns their income for the tax year, a projection of the whole year, and the estimated tax with a suggested monthly amount. The income dashboard draws it as summaries and charts.
+
+### How the estimate is worked out
+1. **Income** is what the freelancer receives: the total of their *paid* bookings in the tax year, after the HustleHub+ cut. A cancelled booking is refunded and drops out.
+2. **The tax year** runs from 1 March to the end of February, in South African time. SARS names it after the year it ends, so 1 March 2026 to 28 February 2027 is the *2027 tax year* (`2026/27`).
+3. **Projection:** `projected year = earned so far x days in the year / days that have passed`. If R20 000 was earned in the first 73 of 365 days, the year is projected at R100 000.
+4. **Tax** on the projected year comes from the SARS brackets below, minus the **primary rebate of R17 820**, and is never below zero. The rebate means nothing is owed on the first **R99 000**.
+5. **Set aside:** `estimated tax to date` is the share of the yearly tax that belongs to the days passed, and `suggested monthly set-aside` is the yearly tax divided by 12.
+
+| Taxable income (R) | Tax (R) |
+|---|---|
+| up to 245 100 | 18% of taxable income |
+| 245 101 to 383 100 | 44 118 + 26% above 245 100 |
+| 383 101 to 530 200 | 79 998 + 31% above 383 100 |
+| 530 201 to 695 800 | 125 599 + 36% above 530 200 |
+| 695 801 to 887 000 | 185 215 + 39% above 695 800 |
+| 887 001 to 1 878 600 | 259 783 + 41% above 887 000 |
+| 1 878 601 and above | 666 339 + 45% above 1 878 600 |
+
+Source: the SARS [rates of tax for individuals](https://www.sars.gov.za/tax-rates/income-tax/rates-of-tax-for-individuals/) (2027 tax year). The rates are data in `backend/src/config/taxTables.js`, so a new tax year is a new entry and not a code change.
+
+**Worked example, a full year of R300 000:** 44 118 + 26% x (300 000 - 245 100) = 44 118 + 14 274 = 58 392. Less the rebate of 17 820 gives **R40 572** a year (an effective rate of 13.5%).
+
+**A real answer from the API:** R187 410 earned in the first 251 days projects to R272 528.49 for the year. Tax is 44 118 + 26% x (272 528.49 - 245 100) = 51 249.41, less 17 820, which is **R33 429.41**, an effective rate of 12.27%. The API returned exactly that.
+
+### What it does not do
+It is an estimate and says so in every answer (`assumptions` and `disclaimer`). It treats the freelancer as under 65 (the extra rebates for older taxpayers are not included), and ignores other income, deductions, medical credits and provisional tax payments. Early in a tax year a few bookings change the projection a lot. If a tax year has no rates yet, the closest earlier rates are used and `ratesFromTaxYear` says which year they came from.
+
+### The endpoint
+`GET /api/bookings/income/tax` with an optional `?taxYear=2027`. A client gets `403`, no token `401`, and any other query value `400`. All amounts are whole cents (ZAR). The answer has exactly these fields:
+
+| Field | Meaning |
+|---|---|
+| `taxYear`, `taxYearLabel`, `ratesFromTaxYear`, `currency` | Which year, as `2027` and `2026/27`, and which year's rates were used |
+| `periodStart`, `periodEnd`, `daysElapsed`, `daysInYear` | The tax year and how far through it we are |
+| `paidBookings`, `grossBookings`, `platformCut`, `earnedToDate` | Paid bookings, what clients paid, the HustleHub+ cut, and what the freelancer received |
+| `projectedAnnualIncome` | The whole year at the pace so far |
+| `estimatedAnnualTax`, `estimatedTaxToDate`, `suggestedMonthlySetAside` | The tax, the part owed so far, and a monthly amount |
+| `effectiveRatePercent`, `marginalRatePercent` | Tax as a share of income, and the rate on the next rand (0 while the rebate still covers it) |
+| `rebate`, `taxThreshold`, `belowThreshold` | The rebate, the income below which nothing is owed, and whether the projection is under it |
+| `monthly` | The twelve months, March to February, each `{ month, earned }`, with 0 for months with no income |
+| `assumptions`, `disclaimer` | What the estimate assumes, and that it is not tax advice |
+
+### How it is tested
+* `npm run test:unit` (21 tests): tax checked against values worked out by hand from the SARS table for R0 to R2 000 000, both sides of every bracket limit to the cent, the table checked against itself (each bracket must start with exactly the tax at the previous limit, so a typo cannot hide), the tax year boundaries at midnight on 1 March, leap years, the projection, and the service on fixed dates with known totals.
+* Newman, the `tax` suite (24 requests): real bookings with known prices (R1 500 and two of R100 000), exact money figures, then the tax is **recalculated inside Postman from a separate copy of the SARS table** and must match the server to the cent on whatever date it runs. It also checks a freelancer with no bookings sees zero, a client is refused, bad query values are rejected, the field list is the agreed contract, and that cancelling a booking removes it from income and recalculates the tax.
+
 ## Rate Limiting Across the API
 Sensitive endpoints are limited per IP address with `express-rate-limit`. All defaults are for a 15 minute window and can be changed with environment variables (see `.env.example`).
 
@@ -700,13 +749,14 @@ This runs the full collection headlessly and prints a pass/fail summary, this is
 cd backend
 npm run test:api
 ```
-This starts its own server and throwaway database, seeds an admin with a random password, runs every collection, and drops the database afterwards, so it is safe to run at any time and never touches your real data. It runs four suites:
+This starts its own server and throwaway database, seeds an admin with a random password, runs every collection, and drops the database afterwards, so it is safe to run at any time and never touches your real data. It runs five suites:
 
 | Suite | Collection | What it proves |
 |---|---|---|
 | `part1-auth` | `HustleHub.postman_collection.json` | Registration, login, validation, sanitisation, gigs, bookings, transactions, income |
 | `admin-rbac-security` | `HustleHub.admin-rbac.postman_collection.json` | Role denials on every admin endpoint, token tampering, half-finished (2FA) tokens refused, suspension and lock-out, password policy and account lockout, cut calculations, reports and takedowns, refunds, security headers, CSP and CORS |
 | `currency` | `HustleHub.currency.postman_collection.json` | Display currency: authentication required, the rates endpoint, saving a preference, strict rejection of invalid input, nothing leaked from the rate provider |
+| `tax` | `HustleHub.tax.postman_collection.json` | The income and tax estimate: exact money from real bookings, tax recomputed from an independent copy of the SARS table, freelancers only, validation, and refunds leaving income |
 | `rate-limiting` | `HustleHub.rate-limit.postman_collection.json` | Register, login and currency limits, successful logins not counted, `429` body and headers (run against a server started with low limits) |
 
 By default the test server has no exchange rate key, so the rates endpoint is expected to answer `503` and a run never calls the rate provider. To check the real `200` response, put `FREECURRENCY_API_KEY` and `NEWMAN_CURRENCY_LIVE=true` in `backend/.env`, then run `npm run test:api` (one provider call, the rates are cached). The process exits non-zero if any assertion fails. HTML, JSON and JUnit reports are written to `backend/reports/newman/`.

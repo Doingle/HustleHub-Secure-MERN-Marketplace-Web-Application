@@ -2,7 +2,9 @@
 //authService.js
 //-----------------------------------------------------------
 
+const crypto = require('crypto');
 const userModel = require('../models/userModel');
+const loginAttempts = require('../models/loginAttemptModel');
 const { hashPassword, comparePassword } = require('../utils/password');
 const { sessionFor } = require('../utils/session');
 const twoFactorService = require('./twoFactorService');
@@ -31,17 +33,33 @@ async function registerUser({ fullName, email, password, accountType = 'client' 
     return { id: user.id, email: user.email, fullName: user.fullName, role: user.role };
 }
 
+//a hash that no password matches, computed once at startup. An email with no account is checked against it, so it costs the same time as a real account
+//(otherwise the response time would show which addresses are registered)
+const DUMMY_HASH = hashPassword(crypto.randomBytes(16).toString('hex'));
+
+function lockedError(lockedUntil) {
+    const err = new AppError('Too many failed login attempts, please try again later', 429);
+    err.retryAfterSeconds = Math.max(1, Math.ceil((lockedUntil.getTime() - Date.now()) / 1000));
+    return err;
+}
+
 async function loginUser(email, password) {
+    //checked first and answered the same for every address, with or without an account. While locked the password is not even looked at,
+    //so a correct password cannot be confirmed to someone who is guessing
+    const lockedUntil = await loginAttempts.activeLock(email);
+    if (lockedUntil) {
+        throw lockedError(lockedUntil);
+    }
+
     const user = await userModel.findByEmail(email);
-    if (!user) {
-        //throw identical error and code for no email registered and wrong password - avoids giving away which info is correct to bad actors
+    const valid = await comparePassword(password, user ? user.passwordHash : await DUMMY_HASH);
+    if (!user || !valid) {
+        //identical error, code and timing for no email registered and wrong password - avoids giving away which info is correct to bad actors.
+        //an address with no account is counted too, so it also locks and looks exactly like a real one
+        await loginAttempts.recordFailure(email);
         throw new AppError('Wrong email or password', 401);
     }
-    const valid = await comparePassword(password, user.passwordHash);
-    if (!valid) {
-        //throw identical error and code for no email registered and wrong password - avoids giving away which info is correct to bad actors
-        throw new AppError('Wrong email or password', 401);
-    }
+    await loginAttempts.clear(email);
     //checked only AFTER the password is verified, so a suspended account's existence is never confirmed to a stranger
     if (user.status === 'suspended') {
         throw new AppError('Your account has been suspended', 403);

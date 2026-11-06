@@ -47,7 +47,7 @@ jobs:
         run: npm run lint
       - name: Unit tests
         run: npm run test:unit
-      # starts its own throwaway server and database, runs all four Postman collections with Newman
+      # starts its own throwaway server and database, runs all five Postman collections with Newman
       # and exits non-zero if a single assertion fails
       - name: API tests (Newman)
         run: npm run test:api

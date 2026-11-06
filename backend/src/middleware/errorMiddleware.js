@@ -5,6 +5,7 @@
 
 
 const crypto = require('crypto');
+const { logger, logEvent } = require('../utils/logger');
 
 //-----------------------------------------------------------
 class AppError extends Error {
@@ -39,7 +40,8 @@ const errorHandler = (err, req, res, next) => {
 
     //client mistakes (4xx) are one quiet line each, only genuine server faults (5xx) get the full stack trace
     if (statusCode < 500) {
-        console.warn(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl} -> ${statusCode} ${err.message}`);
+        //the query string is cut off: it can hold search terms or emails
+        logEvent('http.client_error', { status: statusCode, method: req.method, path: String(req.originalUrl).split('?')[0], reason: String(err.message).split('?')[0] }, 'warn');
         //an error that says how long to wait (an account lockout) tells the client in a header and in the body, like the rate limiters do
         if (err.retryAfterSeconds) {
             res.setHeader('Retry-After', String(err.retryAfterSeconds));
@@ -50,8 +52,8 @@ const errorHandler = (err, req, res, next) => {
 
     //a short id is shown to the user and written to the server log next to the real error,
     //so support can find the exact failure without the response ever containing internal details
-    const requestId = crypto.randomBytes(4).toString('hex');
-    console.error(`[${new Date().toISOString()}] [${requestId}] ${req.method} ${req.originalUrl} ->`, err);
+    const requestId = req.id || crypto.randomBytes(4).toString('hex');
+    logger.error({ event: 'http.server_error', err, requestId, status: statusCode, method: req.method, path: String(req.originalUrl).split('?')[0] }, 'unhandled error');
 
     res.setHeader('X-Request-Id', requestId);
     res.status(statusCode).json({ error: message, requestId });

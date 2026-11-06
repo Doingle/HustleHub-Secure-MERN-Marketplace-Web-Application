@@ -7,6 +7,7 @@
 //otherwise all users share one address and the rate limits would count the whole site as a single client
 
 process.env.JWT_SECRET = 'unit-test-secret-not-used-anywhere-else';
+process.env.LOG_STDOUT = 'false';
 process.env.TRUST_PROXY = '1';
 
 const test = require('node:test');

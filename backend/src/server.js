@@ -15,13 +15,28 @@ const https = require('https');
 
 const app = require('./app');
 const { connectDB } = require('./config/db');
+const { logEvent, flushLogs, shippingEnabled } = require('./utils/logger');
 const PORT = process.env.PORT || 3000;
 const USE_HTTPS = process.env.USE_HTTPS === 'true';
+
+//on SIGTERM (docker stop) or Ctrl+C: stop accepting requests, send the last log lines to the cloud platform, then exit.
+//without this a container waits ten seconds and is killed, and the final lines are lost
+function stopOnSignal(server) {
+  const stop = (signal) => {
+    logEvent('server.stopping', { signal });
+    server.close();
+    //a send that hangs must not block the exit
+    setTimeout(() => process.exit(0), 6000).unref();
+    flushLogs().finally(() => process.exit(0));
+  };
+  process.once('SIGTERM', () => stop('SIGTERM'));
+  process.once('SIGINT', () => stop('SIGINT'));
+}
 
 //the database must be reachable before the server accepts any request
 async function start() {
   await connectDB();
-  console.log('Active: connected to MongoDB');
+  logEvent('server.database.connected');
 
   if (USE_HTTPS) {
     const keyPath = process.env.HTTPS_KEY_PATH || path.join(__dirname, '..', 'key.pem');
@@ -34,19 +49,21 @@ async function start() {
       cert: fs.readFileSync(certPath)
     };
 
-    https.createServer(httpsOptions, app).listen(PORT, () => {
-      console.log(`Active: HustleHub is running on port ${PORT} with HTTPS`);
+    const server = https.createServer(httpsOptions, app).listen(PORT, () => {
+      logEvent('server.started', { port: Number(PORT), https: true, logShipping: shippingEnabled });
     });
+    stopOnSignal(server);
   } else {
-    app.listen(PORT, () => {
-      console.log(`Active: HustleHub is running on port ${PORT} with HTTP`);
+    const server = app.listen(PORT, () => {
+      logEvent('server.started', { port: Number(PORT), https: false, logShipping: shippingEnabled });
     });
+    stopOnSignal(server);
   }
 }
 
 start().catch((err) => {
-  console.error('Failed to start server:', err.message);
-  process.exit(1);
+  logEvent('server.start_failed', { reason: err.message }, 'error');
+  flushLogs().finally(() => process.exit(1));
 });
 
 //-----------------------------------------------------------EOF-----------------------------------------------------------\\

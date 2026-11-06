@@ -4,6 +4,7 @@
 //run with: npm run test:unit
 
 process.env.JWT_SECRET = 'unit-test-secret-not-used-anywhere-else';
+process.env.LOG_STDOUT = 'false';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

@@ -15,6 +15,12 @@ if (proxyHops > 0) {
 }
 
 //-----------------------------------------------------------
+//logging comes first: one line per request, and the request id + client address are attached to every line written while it is handled
+const { httpLogger, requestContext } = require('./utils/logger');
+app.use(httpLogger);
+app.use(requestContext);
+
+//-----------------------------------------------------------
 //security headers (CSP, HSTS, etc.), CORS and no-store caching, first so every response carries them
 const { applySecurityMiddleware } = require('./middleware/securityMiddleware');
 applySecurityMiddleware(app);

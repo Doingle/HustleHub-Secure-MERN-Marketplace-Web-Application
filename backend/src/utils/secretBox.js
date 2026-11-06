@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const { logEvent } = require('./logger');
 
 //-----------------------------
 //aes gcm settings and stored format version
@@ -27,7 +28,7 @@ function encryptionKey() {
 
     //warn once about the development fallback
     if (!warnedAboutKey) {
-        console.warn('TOTP_ENCRYPTION_KEY is not set so a key derived from JWT_SECRET is used');
+        logEvent('config.totp_key_derived', { detail: 'TOTP_ENCRYPTION_KEY is not set so a key derived from JWT_SECRET is used' }, 'warn');
         warnedAboutKey = true;
     }
 

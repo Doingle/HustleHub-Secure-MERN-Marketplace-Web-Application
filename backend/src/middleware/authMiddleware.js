@@ -48,7 +48,7 @@ async function requireAuth(req, res, next) {
     let payload;
     try {
         payload = verifyToken(token);
-    } catch (err) {
+    } catch {
         return next(new AppError('Unauthorized or invalid token', 401));
     }
     if (!payload || typeof payload !== 'object' || !OBJECT_ID.test(String(payload.id))) {
@@ -83,7 +83,7 @@ function requirePendingAuth(purpose) {
         let payload;
         try {
             payload = verifyPendingToken(token, purpose);
-        } catch (err) {
+        } catch {
             return next(new AppError('Unauthorized or invalid token', 401));
         }
         if (!OBJECT_ID.test(String(payload.id))) {

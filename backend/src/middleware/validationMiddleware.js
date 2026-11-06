@@ -19,6 +19,7 @@ function validate(schemas) {
 
         //parse each part that has a schema
         for (const location of LOCATIONS) {
+            // eslint-disable-next-line security/detect-object-injection -- location comes from the fixed LOCATIONS list
             const schema = byLocation[location];
 
             //skip parts with no schema
@@ -26,6 +27,7 @@ function validate(schemas) {
                 continue;
             }
 
+            // eslint-disable-next-line security/detect-object-injection -- location comes from the fixed LOCATIONS list
             const result = schema.safeParse(req[location] ?? {});
 
             //collect issues and keep checking other parts
@@ -36,6 +38,7 @@ function validate(schemas) {
                 continue;
             }
 
+            // eslint-disable-next-line security/detect-object-injection -- location comes from the fixed LOCATIONS list
             parsed[location] = result.data;
         }
 

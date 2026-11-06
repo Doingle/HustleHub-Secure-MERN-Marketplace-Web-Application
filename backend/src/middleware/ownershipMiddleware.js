@@ -18,6 +18,7 @@ const OBJECT_ID = /^[a-f\d]{24}$/i;
 function requireOwnership(Model, { ownerField = 'owner', param = 'id', as = 'resource', allowRoles = [], denyStatus = 404 } = {}) {
     return async (req, res, next) => {
         try {
+            // eslint-disable-next-line security/detect-object-injection -- param is the route parameter name chosen by the developer, not request input
             const id = req.params[param];
             if (!OBJECT_ID.test(String(id))) {
                 throw new AppError('Resource not found', 404);
@@ -26,6 +27,7 @@ function requireOwnership(Model, { ownerField = 'owner', param = 'id', as = 'res
             if (!doc) {
                 throw new AppError('Resource not found', 404);
             }
+            // eslint-disable-next-line security/detect-object-injection -- ownerField is chosen by the developer in the route definition
             const isOwner = String(doc[ownerField]) === String(req.user.id);
             if (!isOwner && !allowRoles.includes(req.user.role)) {
                 if (denyStatus === 403) {
@@ -33,6 +35,7 @@ function requireOwnership(Model, { ownerField = 'owner', param = 'id', as = 'res
                 }
                 throw new AppError('Resource not found', 404);
             }
+            // eslint-disable-next-line security/detect-object-injection -- as is chosen by the developer in the route definition
             req[as] = doc;
             next();
         } catch (err) {

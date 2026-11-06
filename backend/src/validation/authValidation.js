@@ -6,7 +6,6 @@ const {z} = require('zod');
 const { safeText } = require('./commonValidation');
 
 const ALLOWED_ACCOUNT_TYPES = ['client', 'freelancer'];
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_NAME_LENGTH = 30;
 const MAX_EMAIL_LENGTH = 80;
 const MIN_PASSWORD_LENGTH = 8;

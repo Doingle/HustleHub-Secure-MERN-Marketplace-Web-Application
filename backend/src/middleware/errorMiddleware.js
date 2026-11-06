@@ -32,6 +32,7 @@ const notFoundHandler = (req, res, next) => {
 
 
 //-----------------------------------------------------------
+// eslint-disable-next-line no-unused-vars -- Express only treats a function as an error handler when it takes four arguments
 const errorHandler = (err, req, res, next) => {
     const statusCode = err.statusCode && err.statusCode < 500 ? err.statusCode : 500;
     const message = statusCode < 500 ? err.message : 'Something went wrong. Please try again later.';

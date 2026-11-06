@@ -5,6 +5,7 @@ const sanitizeHtml = require('sanitize-html');
 //strip settings that allow no html at all
 const STRIP_ALL = { allowedTags: [], allowedAttributes: {} };
 const MAX_PASSES = 3;
+// eslint-disable-next-line no-control-regex -- control characters are matched on purpose, to strip them from user text
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 
 //-----------------------------

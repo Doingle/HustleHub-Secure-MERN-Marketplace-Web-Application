@@ -10,8 +10,8 @@
 //  - a throwaway database (<your db name>_newman), dropped at the end, your real data is never read or written
 //  - an admin account seeded with a random password that exists only for this run
 //
-//runs: 1) the Part 1 auth collection  2) the admin / RBAC / security collection  3) the currency collection (all with relaxed rate limits)
-//      4) the rate limiting collection against a second server started with LOW limits
+//runs: 1) the Part 1 auth collection  2) the admin / RBAC / security collection  3) the currency collection  4) the tax collection (all with relaxed rate limits)
+//      5) the rate limiting collection against a second server started with LOW limits
 //reports (cli + json + junit + html) are written to backend/reports/newman/
 //
 //the test server never uses your real exchange rate key unless you ask it to, so a run makes no calls to the rate provider
@@ -76,6 +76,7 @@ const SUITES = [
     { name: 'part1-auth', collection: 'HustleHub.postman_collection.json', environment: 'HustleHub.postman_environment.json', limits: RELAXED },
     { name: 'admin-rbac-security', collection: 'HustleHub.admin-rbac.postman_collection.json', environment: 'HustleHub.testing.postman_environment.json', limits: RELAXED },
     { name: 'currency', collection: 'HustleHub.currency.postman_collection.json', environment: 'HustleHub.testing.postman_environment.json', limits: RELAXED },
+    { name: 'tax', collection: 'HustleHub.tax.postman_collection.json', environment: 'HustleHub.testing.postman_environment.json', limits: RELAXED },
     { name: 'rate-limiting', collection: 'HustleHub.rate-limit.postman_collection.json', environment: 'HustleHub.testing.postman_environment.json', limits: STRICT },
 ];
 

@@ -1,0 +1,1138 @@
+{
+  "info": {
+    "name": "HustleHub+ Tax Estimation",
+    "description": "GET /api/bookings/income/tax: a freelancer's income and estimated tax for the South African tax year (1 March to end of February).\n\nSetup makes real bookings with known prices (R1 500 and two of R100 000), so the money figures are exact. The tax is then recomputed INSIDE Postman from an independent copy of the SARS table, and must match the server to the cent, on whatever date the collection is run. Run the requests in order.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Setup (two freelancers, a client, a gig and three bookings)",
+      "description": "Real data with known prices.",
+      "item": [
+        {
+          "name": "Register freelancer",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"taxFreelancerEmail\", \"tax_freelancer_\" + Date.now() + \"_\" + Math.floor(Math.random() * 100000) + \"@example.com\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Tax Freelancer\",\n  \"email\": \"{{taxFreelancerEmail}}\",\n  \"password\": \"Cobalt-Harbour-42x\",\n  \"accountType\": \"freelancer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register second freelancer (will have no income)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"taxOtherEmail\", \"tax_other_\" + Date.now() + \"_\" + Math.floor(Math.random() * 100000) + \"@example.com\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Tax Other\",\n  \"email\": \"{{taxOtherEmail}}\",\n  \"password\": \"Cobalt-Harbour-42x\",\n  \"accountType\": \"freelancer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register client",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"taxClientEmail\", \"tax_client_\" + Date.now() + \"_\" + Math.floor(Math.random() * 100000) + \"@example.com\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Tax Client\",\n  \"email\": \"{{taxClientEmail}}\",\n  \"password\": \"Cobalt-Harbour-42x\",\n  \"accountType\": \"client\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login freelancer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.environment.set(\"taxFreelancerToken\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{taxFreelancerEmail}}\",\n  \"password\": \"Cobalt-Harbour-42x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login second freelancer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.environment.set(\"taxOtherToken\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{taxOtherEmail}}\",\n  \"password\": \"Cobalt-Harbour-42x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login client",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.environment.set(\"taxClientToken\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{taxClientEmail}}\",\n  \"password\": \"Cobalt-Harbour-42x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Freelancer creates a live gig with a R1 500 and a R100 000 package",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"taxStartDate\", new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));",
+                  "const b = pm.response.json(); pm.environment.set(\"taxGigId\", (b.gig && b.gig.id) || b.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{taxFreelancerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/gigs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "gigs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Tax estimate test gig\",\n  \"category\": \"design\",\n  \"status\": \"live\",\n  \"description\": \"A gig that exists only so the tax estimate can be checked with known prices.\",\n  \"tags\": [\n    \"tax\"\n  ],\n  \"images\": [\n    {\n      \"src\": \"https://images.pexels.com/photos/590044/pexels-photo-590044.jpeg\",\n      \"alt\": \"Sketches\"\n    }\n  ],\n  \"packages\": [\n    {\n      \"id\": \"basic\",\n      \"price\": 150000,\n      \"deliveryDays\": 3,\n      \"revisions\": 2,\n      \"features\": [\n        \"One concept\"\n      ]\n    },\n    {\n      \"id\": \"premium\",\n      \"price\": 10000000,\n      \"deliveryDays\": 30,\n      \"revisions\": 5,\n      \"features\": [\n        \"Full brand\"\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Client books basic: R1 500, cut 6% = R90",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));",
+                  "pm.environment.set(\"taxBookingA\", pm.response.json().booking.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{taxClientToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gigId\": \"{{taxGigId}}\",\n  \"packageId\": \"basic\",\n  \"startDate\": \"{{taxStartDate}}\",\n  \"phone\": \"082 123 4567\",\n  \"brief\": \"Tax estimate test booking, please ignore.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Client books premium: R100 000, cut 7% = R7 000 (first)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{taxClientToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gigId\": \"{{taxGigId}}\",\n  \"packageId\": \"premium\",\n  \"startDate\": \"{{taxStartDate}}\",\n  \"phone\": \"082 123 4567\",\n  \"brief\": \"Tax estimate test booking, please ignore.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Client books premium: R100 000, cut 7% = R7 000 (second)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{taxClientToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gigId\": \"{{taxGigId}}\",\n  \"packageId\": \"premium\",\n  \"startDate\": \"{{taxStartDate}}\",\n  \"phone\": \"082 123 4567\",\n  \"brief\": \"Tax estimate test booking, please ignore.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "1. Income and tax answer",
+      "description": "Exact money, projection, tax from the SARS table, months, contract.",
+      "item": [
+        {
+          "name": "Freelancer: income and tax for the current tax year -> 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Answer is JSON and is never cached\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"); pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\"); });",
+                  "const R = (r) => r * 100;",
+                  "// [upTo, above, base, ratePercent] in cents, copied from the SARS page, NOT from the server code",
+                  "const BRACKETS = [[R(245100), 0, 0, 18], [R(383100), R(245100), R(44118), 26], [R(530200), R(383100), R(79998), 31], [R(695800), R(530200), R(125599), 36], [R(887000), R(695800), R(185215), 39], [R(1878600), R(887000), R(259783), 41], [Infinity, R(1878600), R(666339), 45]];",
+                  "const sarsTax = (income) => { for (const [upTo, above, base, rate] of BRACKETS) { if (income <= upTo) return Math.max(0, base + Math.round((income - above) * rate / 100) - R(17820)); } };",
+                  "const sarsMarginal = (income) => { if (income <= R(99000)) return 0; for (const [upTo, , , rate] of BRACKETS) { if (income <= upTo) return rate; } };",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Bookings counted: 3, gross 20150000, cut 1409000, earned 18741000 cents\", () => { pm.expect(r.paidBookings).to.eql(3); pm.expect(r.grossBookings).to.eql(20150000); pm.expect(r.platformCut).to.eql(1409000); pm.expect(r.earnedToDate).to.eql(18741000); });",
+                  "pm.test(\"Gross - cut = earned (the freelancer is taxed on what is received)\", () => pm.expect(r.grossBookings - r.platformCut).to.eql(r.earnedToDate));",
+                  "pm.test(\"Projected year = earned so far scaled to the whole tax year\", () => pm.expect(r.projectedAnnualIncome).to.eql(Math.round(r.earnedToDate * r.daysInYear / r.daysElapsed)));",
+                  "pm.test(\"Estimated tax matches an independent calculation from the SARS table\", () => { if (r.ratesFromTaxYear !== 2027) return; pm.expect(r.estimatedAnnualTax).to.eql(sarsTax(r.projectedAnnualIncome)); pm.expect(r.estimatedAnnualTax).to.be.above(0); });",
+                  "pm.test(\"Tax to date, monthly set-aside, effective and marginal rate follow from it\", () => {",
+                  "  pm.expect(r.estimatedTaxToDate).to.eql(Math.round(r.estimatedAnnualTax * r.daysElapsed / r.daysInYear));",
+                  "  pm.expect(r.suggestedMonthlySetAside).to.eql(Math.round(r.estimatedAnnualTax / 12));",
+                  "  pm.expect(r.effectiveRatePercent).to.eql(Math.round(r.estimatedAnnualTax / r.projectedAnnualIncome * 10000) / 100);",
+                  "  if (r.ratesFromTaxYear === 2027) pm.expect(r.marginalRatePercent).to.eql(sarsMarginal(r.projectedAnnualIncome));",
+                  "  pm.expect(r.belowThreshold).to.eql(r.projectedAnnualIncome <= r.taxThreshold);",
+                  "});",
+                  "pm.test(\"Twelve months, March first, and they add up to what was earned\", () => { pm.expect(r.monthly).to.have.lengthOf(12); pm.expect(r.monthly[0].month).to.match(/^\\d{4}-03$/); pm.expect(r.monthly[11].month).to.match(/^\\d{4}-02$/); pm.expect(r.monthly.reduce((s, m) => s + m.earned, 0)).to.eql(r.earnedToDate); });",
+                  "pm.test(\"This month (South African time) holds the income, because the bookings were just made\", () => { const sast = new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 7); const row = r.monthly.find((m) => m.month === sast); pm.expect(row, \"current month is in the list\").to.exist; pm.expect(row.earned).to.eql(r.earnedToDate); });",
+                  "pm.environment.set(\"taxFirstTaxYear\", String(r.taxYear));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{taxFreelancerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/income/tax",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "income",
+                "tax"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "The answer has exactly the promised fields (the dashboard depends on them)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Field list is the agreed contract\", () => pm.expect(Object.keys(pm.response.json()).sort()).to.eql([\"assumptions\",\"belowThreshold\",\"currency\",\"daysElapsed\",\"daysInYear\",\"disclaimer\",\"earnedToDate\",\"effectiveRatePercent\",\"estimatedAnnualTax\",\"estimatedTaxToDate\",\"grossBookings\",\"marginalRatePercent\",\"monthly\",\"paidBookings\",\"periodEnd\",\"periodStart\",\"platformCut\",\"projectedAnnualIncome\",\"ratesFromTaxYear\",\"rebate\",\"suggestedMonthlySetAside\",\"taxThreshold\",\"taxYear\",\"taxYearLabel\"]));",
+                  "pm.test(\"Amounts are whole cents, never fractions\", () => { const r = pm.response.json(); for (const k of [\"grossBookings\", \"platformCut\", \"earnedToDate\", \"projectedAnnualIncome\", \"estimatedAnnualTax\", \"estimatedTaxToDate\", \"suggestedMonthlySetAside\", \"rebate\", \"taxThreshold\"]) pm.expect(Number.isInteger(r[k]), k).to.be.true; });",
+                  "pm.test(\"States its assumptions and that it is only an estimate\", () => { const r = pm.response.json(); pm.expect(r.assumptions).to.be.an(\"array\").with.lengthOf.at.least(3); pm.expect(r.disclaimer).to.include(\"not tax advice\"); });",
+                  "pm.test(\"Nobody else's details are in it\", () => { const text = pm.response.text(); pm.expect(text).to.not.include(\"@example.com\"); pm.expect(text).to.not.include(pm.environment.get(\"taxClientToken\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{taxFreelancerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/income/tax",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "income",
+                "tax"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Asking for the tax year explicitly gives the same answer -> 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"It is the 2027 tax year (1 March 2026 to 28 February 2027)\", () => { const r = pm.response.json(); pm.expect(r.taxYear).to.eql(2027); pm.expect(r.taxYearLabel).to.eql(\"2026/27\"); pm.expect(r.periodStart).to.eql(\"2026-02-28T22:00:00.000Z\"); pm.expect(r.periodEnd).to.eql(\"2027-02-28T22:00:00.000Z\"); });",
+                  "pm.test(\"Income is counted in the year the bookings were made\", () => { const r = pm.response.json(); pm.expect(r.earnedToDate).to.eql(pm.environment.get(\"taxFirstTaxYear\") === \"2027\" ? 18741000 : 0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{taxFreelancerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/income/tax?taxYear=2027",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "income",
+                "tax"
+              ],
+              "query": [
+                {
+                  "key": "taxYear",
+                  "value": "2027"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "A freelancer with no bookings sees zero income and zero tax, nothing of the other freelancer's",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"All money figures are zero\", () => { for (const k of [\"paidBookings\", \"grossBookings\", \"platformCut\", \"earnedToDate\", \"projectedAnnualIncome\", \"estimatedAnnualTax\", \"estimatedTaxToDate\", \"suggestedMonthlySetAside\", \"effectiveRatePercent\"]) pm.expect(r[k], k).to.eql(0); });",
+                  "pm.test(\"Below the threshold, 12 empty months\", () => { pm.expect(r.belowThreshold).to.eql(true); pm.expect(r.marginalRatePercent).to.eql(0); pm.expect(r.monthly).to.have.lengthOf(12); pm.expect(r.monthly.every((m) => m.earned === 0)).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{taxOtherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/income/tax",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "income",
+                "tax"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Access control",
+      "description": "Freelancers only, signed in only.",
+      "item": [
+        {
+          "name": "Client cannot see it -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{taxClientToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/income/tax",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "income",
+                "tax"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "No token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/income/tax",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "income",
+                "tax"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Garbage token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer not.a.real.token"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/income/tax",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "income",
+                "tax"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Input validation",
+      "description": "Only a supported tax year is accepted, nothing else.",
+      "item": [
+        {
+          "name": "A tax year with no rates -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"A short message, no stack trace\", () => { const b = pm.response.json(); pm.expect(b.error).to.be.a(\"string\"); pm.expect(JSON.stringify(b)).to.not.match(/node_modules|\\.js:\\d+/); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{taxFreelancerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/income/tax?taxYear=1999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "income",
+                "tax"
+              ],
+              "query": [
+                {
+                  "key": "taxYear",
+                  "value": "1999"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Not a year -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"A short message, no stack trace\", () => { const b = pm.response.json(); pm.expect(b.error).to.be.a(\"string\"); pm.expect(JSON.stringify(b)).to.not.match(/node_modules|\\.js:\\d+/); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{taxFreelancerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/income/tax?taxYear=abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "income",
+                "tax"
+              ],
+              "query": [
+                {
+                  "key": "taxYear",
+                  "value": "abc"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "An unknown query field -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"A short message, no stack trace\", () => { const b = pm.response.json(); pm.expect(b.error).to.be.a(\"string\"); pm.expect(JSON.stringify(b)).to.not.match(/node_modules|\\.js:\\d+/); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{taxFreelancerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/income/tax?foo=bar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "income",
+                "tax"
+              ],
+              "query": [
+                {
+                  "key": "foo",
+                  "value": "bar"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Operator injection in the query -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"A short message, no stack trace\", () => { const b = pm.response.json(); pm.expect(b.error).to.be.a(\"string\"); pm.expect(JSON.stringify(b)).to.not.match(/node_modules|\\.js:\\d+/); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{taxFreelancerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/income/tax?taxYear[$ne]=2027",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "income",
+                "tax"
+              ],
+              "query": [
+                {
+                  "key": "taxYear[$ne]",
+                  "value": "2027"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "The same field twice -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"A short message, no stack trace\", () => { const b = pm.response.json(); pm.expect(b.error).to.be.a(\"string\"); pm.expect(JSON.stringify(b)).to.not.match(/node_modules|\\.js:\\d+/); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{taxFreelancerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/income/tax?taxYear=2027&taxYear=2027",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "income",
+                "tax"
+              ],
+              "query": [
+                {
+                  "key": "taxYear",
+                  "value": "2027"
+                },
+                {
+                  "key": "taxYear",
+                  "value": "2027"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. A refund removes the booking from income",
+      "description": "Cancelled bookings are not income.",
+      "item": [
+        {
+          "name": "Client cancels the R1 500 booking before it starts -> 200 (refund)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{taxClientToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/{{taxBookingA}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{taxBookingA}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"cancelled\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "The refunded booking drops out of income and tax is recalculated -> 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "const R = (r) => r * 100;",
+                  "// [upTo, above, base, ratePercent] in cents, copied from the SARS page, NOT from the server code",
+                  "const BRACKETS = [[R(245100), 0, 0, 18], [R(383100), R(245100), R(44118), 26], [R(530200), R(383100), R(79998), 31], [R(695800), R(530200), R(125599), 36], [R(887000), R(695800), R(185215), 39], [R(1878600), R(887000), R(259783), 41], [Infinity, R(1878600), R(666339), 45]];",
+                  "const sarsTax = (income) => { for (const [upTo, above, base, rate] of BRACKETS) { if (income <= upTo) return Math.max(0, base + Math.round((income - above) * rate / 100) - R(17820)); } };",
+                  "const sarsMarginal = (income) => { if (income <= R(99000)) return 0; for (const [upTo, , , rate] of BRACKETS) { if (income <= upTo) return rate; } };",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Bookings counted: 2, gross 20000000, cut 1400000, earned 18600000 cents\", () => { pm.expect(r.paidBookings).to.eql(2); pm.expect(r.grossBookings).to.eql(20000000); pm.expect(r.platformCut).to.eql(1400000); pm.expect(r.earnedToDate).to.eql(18600000); });",
+                  "pm.test(\"Gross - cut = earned (the freelancer is taxed on what is received)\", () => pm.expect(r.grossBookings - r.platformCut).to.eql(r.earnedToDate));",
+                  "pm.test(\"Projected year = earned so far scaled to the whole tax year\", () => pm.expect(r.projectedAnnualIncome).to.eql(Math.round(r.earnedToDate * r.daysInYear / r.daysElapsed)));",
+                  "pm.test(\"Estimated tax matches an independent calculation from the SARS table\", () => { if (r.ratesFromTaxYear !== 2027) return; pm.expect(r.estimatedAnnualTax).to.eql(sarsTax(r.projectedAnnualIncome)); pm.expect(r.estimatedAnnualTax).to.be.above(0); });",
+                  "pm.test(\"Tax to date, monthly set-aside, effective and marginal rate follow from it\", () => {",
+                  "  pm.expect(r.estimatedTaxToDate).to.eql(Math.round(r.estimatedAnnualTax * r.daysElapsed / r.daysInYear));",
+                  "  pm.expect(r.suggestedMonthlySetAside).to.eql(Math.round(r.estimatedAnnualTax / 12));",
+                  "  pm.expect(r.effectiveRatePercent).to.eql(Math.round(r.estimatedAnnualTax / r.projectedAnnualIncome * 10000) / 100);",
+                  "  if (r.ratesFromTaxYear === 2027) pm.expect(r.marginalRatePercent).to.eql(sarsMarginal(r.projectedAnnualIncome));",
+                  "  pm.expect(r.belowThreshold).to.eql(r.projectedAnnualIncome <= r.taxThreshold);",
+                  "});",
+                  "pm.test(\"Twelve months, March first, and they add up to what was earned\", () => { pm.expect(r.monthly).to.have.lengthOf(12); pm.expect(r.monthly[0].month).to.match(/^\\d{4}-03$/); pm.expect(r.monthly[11].month).to.match(/^\\d{4}-02$/); pm.expect(r.monthly.reduce((s, m) => s + m.earned, 0)).to.eql(r.earnedToDate); });",
+                  "pm.test(\"This month (South African time) holds the income, because the bookings were just made\", () => { const sast = new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 7); const row = r.monthly.find((m) => m.month === sast); pm.expect(row, \"current month is in the list\").to.exist; pm.expect(row.earned).to.eql(r.earnedToDate); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{taxFreelancerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/income/tax",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "income",
+                "tax"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

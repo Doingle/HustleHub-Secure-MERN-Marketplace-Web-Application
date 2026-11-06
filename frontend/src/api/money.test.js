@@ -3,7 +3,7 @@
 //-----------------------------------------------------------
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { adminSummaryFromApi, bookingFromApi, centsToRand, gigFromApi, gigToApi, randToCents } from './money';
+import { adminSummaryFromApi, bookingFromApi, centsToRand, gigFromApi, gigToApi, randToCents, taxFromApi } from './money';
 
 // ----------------------------------------------------------------//
 // Tests the helpers that convert between cents (server) and rand (UI).
@@ -141,5 +141,60 @@ describe('API modules against the real backend (amounts in cents)', () =>
     expect(summary).toMatchObject({ totalVolume: 600, monthVolume: 0 });
   });
 });
+
+// ----------------------------------------------------------------//
+// Tests converting the income and tax estimate from cents to rand.
+describe('tax estimate from the API', () =>
+{
+  it('converts every amount, and each month of the chart, to rand and leaves the rest alone', () =>
+  {
+    const rand = taxFromApi({
+      taxYear: 2027,
+      taxYearLabel: '2026/27',
+      daysElapsed: 251,
+      paidBookings: 3,
+      grossBookings: 20150000,
+      platformCut: 1409000,
+      earnedToDate: 18741000,
+      projectedAnnualIncome: 27252849,
+      estimatedAnnualTax: 3342941,
+      estimatedTaxToDate: 2298844,
+      suggestedMonthlySetAside: 278578,
+      rebate: 1782000,
+      taxThreshold: 9900000,
+      effectiveRatePercent: 12.27,
+      marginalRatePercent: 26,
+      belowThreshold: false,
+      monthly: [{ month: '2026-11', earned: 18741000 }, { month: '2026-12', earned: 0 }],
+    });
+
+    expect(rand.grossBookings).toBe(201500);
+    expect(rand.platformCut).toBe(14090);
+    expect(rand.earnedToDate).toBe(187410);
+    expect(rand.projectedAnnualIncome).toBe(272528.49);
+    expect(rand.estimatedAnnualTax).toBe(33429.41);
+    expect(rand.estimatedTaxToDate).toBe(22988.44);
+    expect(rand.suggestedMonthlySetAside).toBe(2785.78);
+    expect(rand.rebate).toBe(17820);
+    expect(rand.taxThreshold).toBe(99000);
+    expect(rand.monthly).toEqual([{ month: '2026-11', earned: 187410 }, { month: '2026-12', earned: 0 }]);
+
+    // counts, percentages, labels and flags are not money
+    expect(rand.paidBookings).toBe(3);
+    expect(rand.daysElapsed).toBe(251);
+    expect(rand.effectiveRatePercent).toBe(12.27);
+    expect(rand.marginalRatePercent).toBe(26);
+    expect(rand.taxYearLabel).toBe('2026/27');
+    expect(rand.belowThreshold).toBe(false);
+  });
+
+  it('copes with an answer that has no months or no body', () =>
+  {
+    expect(taxFromApi({ earnedToDate: 100 })).toEqual({ earnedToDate: 1 });
+    expect(taxFromApi(null)).toBeNull();
+  });
+});
+
+
 
 // ---------------------------------------------------- END OF FILE ----------------------------------------------------//

@@ -65,6 +65,11 @@ const TRANSACTION_KEYS = ['amount', 'platformCutAmount', 'freelancerEarnings'];
 
 export const transactionFromApi = (txn) => inRand(txn, TRANSACTION_KEYS);
 
+const TAX_KEYS = [
+  'grossBookings', 'platformCut', 'earnedToDate', 'projectedAnnualIncome', 'estimatedAnnualTax',
+  'estimatedTaxToDate', 'suggestedMonthlySetAside', 'rebate', 'taxThreshold',
+];
+
 
 
 // ----------------------------------------------------------------//
@@ -88,6 +93,23 @@ export function bookingFromApi(booking)
 // Freelancer income totals from /bookings/received.
 export const incomeSummaryFromApi = (summary) =>
   inRand(summary, ['totalGross', 'totalPlatformCut', 'totalEarned', 'monthEarned']);
+
+
+
+// ----------------------------------------------------------------//
+// The income and tax estimate from /bookings/income/tax: every amount, and each month of the chart, from cents to rand.
+export function taxFromApi(estimate)
+{
+  if (!estimate)
+    return estimate;
+
+  const out = inRand(estimate, TAX_KEYS);
+
+  if (Array.isArray(estimate.monthly))
+    out.monthly = estimate.monthly.map((month) => inRand(month, ['earned']));
+
+  return out;
+}
 
 
 

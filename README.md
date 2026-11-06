@@ -440,6 +440,23 @@ Source: the SARS [rates of tax for individuals](https://www.sars.gov.za/tax-rate
 
 **A real answer from the API:** R187 410 earned in the first 251 days projects to R272 528.49 for the year. Tax is 44 118 + 26% x (272 528.49 - 245 100) = 51 249.41, less 17 820, which is **R33 429.41**, an effective rate of 12.27%. The API returned exactly that.
 
+### The income and tax dashboard
+Freelancers see it at the top of **Bookings & income**, above their bookings table.
+
+| Part | What it shows |
+|---|---|
+| Four summary cards | Earned so far, projected for the year, estimated tax for the year (with the effective rate and the rate on the next rand, or "no tax expected" under R99 000), and the amount to set aside each month |
+| Earnings by month | A bar for each month of the tax year, March to February, with the amount above it and the current month in dark ink |
+| Where the money goes | One bar split into the HustleHub+ fee, the tax to set aside, and what the freelancer keeps, each with its amount and share |
+| How this is worked out | The assumptions behind the estimate, and the "not tax advice" disclaimer always visible under the charts |
+
+Design decisions:
+* **Charts are plain SVG, with no chart library.** Nothing is inline, so they work under the strict Content Security Policy, and there is no new dependency to keep patched.
+* **Accessible.** Each chart has a title and a description for screen readers, and the monthly chart has a hidden table with the same numbers. Colour is never the only signal: every bar and every part of the split has its amount written next to it.
+* **Amounts follow the viewer's currency choice** like the rest of the app: rand first, with the converted figure underneath. The API's cents are turned into rand once, at the API edge (`taxFromApi`).
+* **It loads by itself.** If the estimate cannot be loaded, a short message with a *Try again* button appears and the bookings table below still works. A freelancer with no paid bookings sees zeros and a note instead of empty charts.
+* **Phones:** the cards stack in one column and the monthly chart scrolls sideways instead of shrinking its labels.
+
 ### What it does not do
 It is an estimate and says so in every answer (`assumptions` and `disclaimer`). It treats the freelancer as under 65 (the extra rebates for older taxpayers are not included), and ignores other income, deductions, medical credits and provisional tax payments. Early in a tax year a few bookings change the projection a lot. If a tax year has no rates yet, the closest earlier rates are used and `ratesFromTaxYear` says which year they came from.
 
@@ -461,6 +478,7 @@ It is an estimate and says so in every answer (`assumptions` and `disclaimer`). 
 ### How it is tested
 * `npm run test:unit` (21 tests): tax checked against values worked out by hand from the SARS table for R0 to R2 000 000, both sides of every bracket limit to the cent, the table checked against itself (each bracket must start with exactly the tax at the previous limit, so a typo cannot hide), the tax year boundaries at midnight on 1 March, leap years, the projection, and the service on fixed dates with known totals.
 * Newman, the `tax` suite (24 requests): real bookings with known prices (R1 500 and two of R100 000), exact money figures, then the tax is **recalculated inside Postman from a separate copy of the SARS table** and must match the server to the cent on whatever date it runs. It also checks a freelancer with no bookings sees zero, a client is refused, bad query values are rejected, the field list is the agreed contract, and that cancelling a booking removes it from income and recalculates the tax.
+* Frontend, `npm test` in `frontend/` (28 tests): the cents-to-rand conversion of every field, the chart helpers, the bar sizes and labels, the legend and what a screen reader hears, and the whole Income page run against a fake API: the real amounts in rand, the current month marked, the below-the-threshold message, the empty state, and an error where the bookings table keeps working and *Try again* recovers.
 
 ## Rate Limiting Across the API
 Sensitive endpoints are limited per IP address with `express-rate-limit`. All defaults are for a 15 minute window and can be changed with environment variables (see `.env.example`).

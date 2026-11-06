@@ -4,6 +4,7 @@
 
 const {z} = require('zod');
 const { safeText } = require('./commonValidation');
+const { passwordProblem } = require('./passwordPolicy');
 
 const ALLOWED_ACCOUNT_TYPES = ['client', 'freelancer'];
 const MAX_NAME_LENGTH = 30;
@@ -37,6 +38,12 @@ const registerSchema = z.strictObject({
             error: `Account type must be one of: ${ALLOWED_ACCOUNT_TYPES.join(', ')}`
         })
     ).default('client')
+}).superRefine((data, ctx) => {
+    //the rules about common passwords and about the person's own name or email need several fields at once, so they run on the whole object
+    const problem = passwordProblem(data.password, data);
+    if (problem) {
+        ctx.addIssue({ code: 'custom', path: ['password'], message: problem });
+    }
 });
 
 

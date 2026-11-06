@@ -6,6 +6,7 @@
 //proves a token issued for an UNFINISHED step (such as the 2FA code still to come) can never be used as a session
 
 process.env.JWT_SECRET = 'unit-test-secret-not-used-anywhere-else';
+process.env.LOG_STDOUT = 'false';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

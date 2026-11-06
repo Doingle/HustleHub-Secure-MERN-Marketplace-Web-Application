@@ -8,6 +8,7 @@ const { publicUser } = require('../utils/publicUser');
 const { isPublic } = require('./gigService');
 const { incomeSummary } = require('./incomeService');
 const { todayString } = require('../utils/dates');
+const { logEvent } = require('../utils/logger');
 
 //-----------------------------
 //user fields safe to load and list size cap
@@ -146,9 +147,13 @@ async function createBooking(user, data) {
         await transaction.save();
     } catch (err) {
         //undo the booking so none is left unpaid
+        logEvent('transaction.failed', { bookingId: String(bookingId), reason: err.message }, 'error');
         await Booking.deleteOne({ _id: bookingId });
         throw err;
     }
+
+    logEvent('booking.created', { bookingId: String(bookingId), reference: booking.reference, gigId: String(gig._id), clientId: String(user.id), freelancerId: String(gig.freelancer._id), price: pkg.price, currency: 'ZAR' });
+    logEvent('transaction.recorded', { transactionId: String(transactionId), reference: transaction.reference, bookingId: String(bookingId), amount: transaction.amount, platformCutAmount: transaction.platformCutAmount, freelancerEarnings: transaction.freelancerEarnings, sizeTier, status: transaction.status });
 
     return bookingView(await findBookingWithDetails(bookingId));
 }
@@ -242,8 +247,13 @@ async function changeBookingStatus(id, user, status) {
 
     //a cancelled booking refunds its simulated payment
     if (status === 'cancelled' && booking.transaction) {
-        await Transaction.updateOne({ _id: booking.transaction, status: 'paid_simulated' }, { $set: { status: 'refunded_simulated' } });
+        const refund = await Transaction.updateOne({ _id: booking.transaction, status: 'paid_simulated' }, { $set: { status: 'refunded_simulated' } });
+        if (refund.modifiedCount > 0) {
+            logEvent('transaction.refunded', { transactionId: String(booking.transaction), bookingId: String(booking._id) });
+        }
     }
+
+    logEvent('booking.status_changed', { bookingId: String(booking._id), from: 'confirmed', to: status, byUserId: String(user.id), byRole: isFreelancer ? 'freelancer' : 'client' });
 
     return bookingView(await findBookingWithDetails(booking._id));
 }

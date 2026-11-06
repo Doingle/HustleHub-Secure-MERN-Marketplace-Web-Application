@@ -5,6 +5,7 @@
 const { verifyToken, verifyPendingToken, isPendingPayload } = require('../utils/jwt');
 const userModel = require('../models/userModel');
 const { AppError } = require('./errorMiddleware');
+const { logEvent } = require('../utils/logger');
 
 const OBJECT_ID = /^[a-f\d]{24}$/i;
 
@@ -24,9 +25,11 @@ async function loadActiveUser(id) {
     const user = await userModel.findById(id);
 
     if (!user) {
+        logEvent('auth.token.rejected', { reason: 'unknown_user' }, 'warn');
         throw new AppError('Unauthorized or invalid token', 401);
     }
     if (user.status === 'suspended') {
+        logEvent('auth.access.suspended', { userId: String(user.id) }, 'warn');
         throw new AppError('Your account has been suspended', 403);
     }
     return user;
@@ -49,14 +52,17 @@ async function requireAuth(req, res, next) {
     try {
         payload = verifyToken(token);
     } catch {
+        logEvent('auth.token.rejected', { reason: 'invalid_or_expired' }, 'warn');
         return next(new AppError('Unauthorized or invalid token', 401));
     }
     if (!payload || typeof payload !== 'object' || !OBJECT_ID.test(String(payload.id))) {
+        logEvent('auth.token.rejected', { reason: 'malformed_payload' }, 'warn');
         return next(new AppError('Unauthorized or invalid token', 401));
     }
 
     //a password only (or otherwise half finished) login must never work as a session
     if (isPendingPayload(payload)) {
+        logEvent('auth.token.rejected', { reason: 'pending_token_used_as_session', userId: String(payload.id) }, 'warn');
         return next(new AppError('Unauthorized or invalid token', 401));
     }
 
@@ -109,6 +115,7 @@ function requireRole(...allowedRoles) {
             return next(new AppError('Authentication required', 401));
         }
         if (!allowedRoles.includes(req.user.role)) {
+            logEvent('security.access_denied', { reason: 'role', userId: req.user.id, role: req.user.role, allowed: allowedRoles, path: String(req.originalUrl).split('?')[0] }, 'warn');
             return next(new AppError('You do not have permission to perform this action', 403));
         }
         next();

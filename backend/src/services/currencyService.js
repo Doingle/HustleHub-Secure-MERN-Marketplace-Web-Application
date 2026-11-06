@@ -5,6 +5,7 @@
 const { z } = require('zod');
 const userModel = require('../models/userModel');
 const { AppError } = require('../middleware/errorMiddleware');
+const { logEvent } = require('../utils/logger');
 const { BASE_CURRENCY, CURRENCY_CODES } = require('../config/currencies');
 
 //-----------------------------------------------------------
@@ -43,7 +44,7 @@ const warned = new Set();
 
 function log(message) 
 {
-    console.warn(`[${new Date().toISOString()}] [currency] ${message}`);
+    logEvent('currency.provider', { detail: message }, 'warn');
 }
 
 function warnOnce(message) 

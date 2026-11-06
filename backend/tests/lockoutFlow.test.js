@@ -7,6 +7,7 @@
 //no account does the same slow hash work as a real one, and a correct password clears the failure count
 
 process.env.JWT_SECRET = 'unit-test-secret-not-used-anywhere-else';
+process.env.LOG_STDOUT = 'false';
 process.env.TOTP_ENCRYPTION_KEY = 'a'.repeat(64);
 
 const test = require('node:test');

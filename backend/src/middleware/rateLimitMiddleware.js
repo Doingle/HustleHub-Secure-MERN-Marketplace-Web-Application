@@ -3,6 +3,7 @@
 //-----------------------------------------------------------
 
 const rateLimit = require('express-rate-limit');
+const { logEvent } = require('../utils/logger');
 
 //-----------------------------------------------------------
 //limits come from the environment (with safe defaults) so tests can tighten or loosen them without touching code
@@ -27,6 +28,7 @@ function createLimiter({ windowMs, limit, message, skipSuccessfulRequests = fals
         handler: (req, res) => {
             const resetTime = req.rateLimit && req.rateLimit.resetTime ? req.rateLimit.resetTime.getTime() : Date.now() + windowMs;
             const retryAfterSeconds = Math.max(1, Math.ceil((resetTime - Date.now()) / 1000));
+            logEvent('security.rate_limited', { limit: message, path: String(req.originalUrl).split('?')[0], retryAfterSeconds }, 'warn');
             res.status(429).json({ error: message, retryAfterSeconds });
         },
     });

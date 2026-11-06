@@ -8,6 +8,7 @@ const adminService = require('../services/adminService');
 const { AppError } = require('../middleware/errorMiddleware');
 const { displayName } = require('../utils/publicUser');
 const { maskEmail } = require('../utils/maskEmail');
+const { logEvent } = require('../utils/logger');
 
 //-----------------------------------------------------------
 //what an admin sees of an account: enough to tell people apart, never the full email, name or any hash
@@ -24,7 +25,8 @@ function adminUserView(user, locked = false) {
     };
 }
 
-const log = (adminId, message) => console.info(`[${new Date().toISOString()}] [admin] ${adminId} ${message}`);
+//every admin action is logged with who did it, this is the audit trail for suspensions, unlocks, takedowns and dismissed reports
+const log = (adminId, message) => logEvent('admin.action', { adminId: String(adminId), action: message });
 
 //-----------------------------------------------------------
 //GET /api/admin/users -> { users, total, page, pageSize }

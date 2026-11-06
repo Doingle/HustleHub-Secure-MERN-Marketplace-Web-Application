@@ -11,7 +11,8 @@
     "seed:admin": "node scripts/seedAdmin.js",
     "seed:demo": "node scripts/seedDemo.js",
     "test:api": "node scripts/runNewman.js",
-    "test:unit": "node --test \"tests/**/*.test.js\""
+    "test:unit": "node --test \"tests/**/*.test.js\"",
+    "lint": "eslint ."
   },
   "keywords": [],
   "author": "",
@@ -32,6 +33,10 @@
     "zod": "^4.5.4"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.14.0",
+    "eslint-plugin-security": "^4.2.1",
+    "globals": "^17.14.0",
     "newman": "^6.2.2",
     "newman-reporter-htmlextra": "^1.23.1",
     "nodemon": "^3.1.14"

@@ -155,6 +155,7 @@ async function listLiveGigs({ q, category, page, pageSize }) {
 
     //match title or tags as plain text
     if (q) {
+        // eslint-disable-next-line security/detect-non-literal-regexp -- the search text is escaped by escapeRegex first
         const pattern = new RegExp(escapeRegex(q), 'i');
         filter.$or = [{ title: pattern }, { tags: pattern }];
     }

@@ -22,6 +22,7 @@ function serveFrontend(app) {
 
     const dist = path.resolve(process.env.FRONTEND_DIST || path.join(__dirname, '..', '..', '..', 'frontend', 'dist'));
     const indexFile = path.join(dist, 'index.html');
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- the path comes from server config (FRONTEND_DIST), never from a request
     if (!fs.existsSync(indexFile)) {
         return false;
     }

@@ -7,6 +7,7 @@ const rateLimit = require('express-rate-limit');
 //-----------------------------------------------------------
 //limits come from the environment (with safe defaults) so tests can tighten or loosen them without touching code
 function intFromEnv(name, fallback) {
+    // eslint-disable-next-line security/detect-object-injection -- name is a constant passed in by this file
     const value = parseInt(process.env[name], 10);
     return Number.isFinite(value) && value > 0 ? value : fallback;
 }

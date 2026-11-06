@@ -140,10 +140,12 @@ function parseProviderRates(body)
 
     for (const code of TARGET_CODES) 
     {
+        // eslint-disable-next-line security/detect-object-injection -- code comes from the fixed currency allow-list and Object.hasOwn guards the lookup
         const value = Object.hasOwn(body.data, code) ? body.data[code] : undefined;
 
         if (rateSchema.safeParse(value).success) 
         {
+            // eslint-disable-next-line security/detect-object-injection -- code comes from the fixed currency allow-list
             rates[code] = Number(value.toPrecision(6));
         } 
         else 

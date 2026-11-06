@@ -32,6 +32,7 @@ function hasDangerousKey(value, depth) {
 
     //check each key then its children
     for (const key of Object.keys(value)) {
+        // eslint-disable-next-line security/detect-object-injection -- isBlockedKey(key) is checked first, so a prototype or operator key never reaches this access
         if (isBlockedKey(key) || hasDangerousKey(value[key], depth + 1)) {
             return true;
         }

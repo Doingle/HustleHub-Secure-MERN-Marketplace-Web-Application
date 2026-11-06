@@ -72,6 +72,7 @@ async function list({ q, role, status, page = 1, pageSize = 50 } = {}) {
     if (status === 'active') filter.status = { $ne: 'suspended' };
     else if (status) filter.status = status;
     if (q) {
+        // eslint-disable-next-line security/detect-non-literal-regexp -- the search text is escaped by escapeRegex first
         const pattern = new RegExp(escapeRegex(q), 'i');
         filter.$or = [{ email: pattern }, { fullName: pattern }];
     }

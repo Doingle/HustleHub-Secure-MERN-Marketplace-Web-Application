@@ -30,7 +30,7 @@ function verifyPendingToken(token) {
 
     try {
         payload = jwt.verify(token, pendingKey(), { algorithms: ['HS256'] });
-    } catch (err) {
+    } catch {
         //bad signature or expired
         return null;
     }

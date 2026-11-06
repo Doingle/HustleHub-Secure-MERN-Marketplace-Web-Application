@@ -89,7 +89,7 @@ async function waitForHealth(timeoutMs = 30000) {
         try {
             const res = await fetch(`${BASE_URL}/api/health`);
             if (res.ok) return;
-        } catch (err) {
+        } catch {
             //not listening yet
         }
         await new Promise((r) => setTimeout(r, 300));
@@ -161,7 +161,7 @@ function runCollection(suite) {
         require.resolve('newman-reporter-htmlextra');
         reporters.push('htmlextra');
         reporter.htmlextra = { export: path.join(REPORTS, `${suite.name}.html`), title: `HustleHub+ ${suite.name}`, showOnlyFails: false };
-    } catch (err) {
+    } catch {
         //the html report is optional
     }
 
@@ -243,6 +243,6 @@ async function main() {
 main().catch(async (err) => {
     console.error('\nRun failed:', err.message);
     await stopServer();
-    try { await dropTestDatabase(); } catch (e) { /* nothing to clean */ }
+    try { await dropTestDatabase(); } catch { /* nothing to clean */ }
     process.exit(2);
 });

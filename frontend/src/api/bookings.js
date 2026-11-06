@@ -3,7 +3,7 @@
 //-----------------------------------------------------------
 
 import { request } from './client';
-import { bookingFromApi, convertField, incomeSummaryFromApi } from './money';
+import { bookingFromApi, convertField, incomeSummaryFromApi, taxFromApi } from './money';
 
 /**=========================================================================**/
 // Amounts come back from the server in cents and reach components in rand (see ./money).
@@ -32,6 +32,14 @@ export const bookingsApi =
     return request('/bookings/received').then((data) =>
       convertField(convertField(data, 'bookings', bookingFromApi), 'summary', incomeSummaryFromApi),
     );
+  },
+
+  // Freelancer only: income so far this tax year, a projection of the whole year, and the estimated tax with a monthly
+  // amount to set aside, plus the twelve months for the chart. Amounts arrive in rand; see taxFromApi for the fields.
+  // → 200 { taxYearLabel, earnedToDate, projectedAnnualIncome, estimatedAnnualTax, monthly, … } · 403 for a client
+  incomeTax()
+  {
+    return request('/bookings/income/tax').then(taxFromApi);
   },
 };
 

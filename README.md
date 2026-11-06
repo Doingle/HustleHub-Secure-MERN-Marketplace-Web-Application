@@ -69,7 +69,7 @@
   <li><a href="#logging-and-monitoring">Logging and Monitoring</a></li>
   <li><a href="#security-headers-and-content-security-policy">Security Headers and CSP</a></li>
   <li>
-    <a href="#input-validation-and-error-handling">Input Validation and Error Handling</a>
+    <a href="#input-validation--error-handling">Input Validation and Error Handling</a>
     <ul>
       <li><a href="#input-sanitisation">Input Sanitisation</a></li>
     </ul>
@@ -78,6 +78,8 @@
   <li><a href="#code-structure">Code Structure</a></li>
   <li><a href="#postman-testing">Postman Testing</a></li>
   <li><a href="#frontend-testing">Frontend Testing</a></li>
+  <li><a href="#cicd-pipeline">CI/CD Pipeline</a></li>
+  <li><a href="#static-analysis">Static Analysis</a></li>
   <li><a href="#security-review">Security Review</a></li>
   <li><a href="#video-demonstration">Video Demonstration</a></li>
   <li><a href="#references">References</a></li>
@@ -809,6 +811,100 @@ npm test
 
 
 Runs the Vitest suite (component rendering, form input and submission, and API client behaviour).
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## CI/CD Pipeline
+
+[![CI](https://github.com/EMWCCN/insy7314-2026-g1-insy7314-2026-hustlehub-plus-part1-st10449392/actions/workflows/ci.yml/badge.svg)](https://github.com/EMWCCN/insy7314-2026-g1-insy7314-2026-hustlehub-plus-part1-st10449392/actions/workflows/ci.yml)
+
+Every push to `main` and every pull request into `main` runs the pipeline in [`.github/workflows/ci.yml`](.github/workflows/ci.yml). A pull request cannot be merged with confidence until it is green, and nothing in the file uses `continue-on-error`, so **any failing step turns the whole run red**.
+
+### The four jobs
+The jobs run in parallel on `ubuntu-latest`.
+
+| Job | What it runs | What makes it fail |
+|---|---|---|
+| **Backend** (lint, unit tests, API tests) | `npm ci`, then `npm run lint` (ESLint with the security plugin), `npm run test:unit` (Node's test runner), and `npm run test:api`: Newman runs all five Postman collections (auth, admin/RBAC/security, currency, tax and rate limiting) against a real server and a MongoDB 7 service container | A lint error, a failing unit test, or a single failed Newman assertion |
+| **Frontend** (lint, tests, build) | `npm ci`, `npm run lint`, `npm test` (Vitest, 97 tests), `npm run build` | A lint error, a failing test, or a build that does not compile |
+| **Static analysis and dependency audit** | Semgrep with four rule sets, and `npm audit` on the production dependencies of both apps. See *Static Analysis* below | Any Semgrep finding, or any high or critical vulnerability in a production dependency |
+| **Docker** (build the images and run the whole stack) | Writes a throwaway `.env` with random secrets, runs `docker compose up --build -d --wait` (MongoDB, the API and the nginx web container), then `scripts/docker-smoke.sh` | A container that does not build, does not become healthy, or fails the smoke test |
+
+The smoke test goes through nginx over HTTPS, the same way a browser does. It checks the health endpoint, that an HTTP request is redirected to HTTPS, that the security headers are sent, that a user can register and log in (so MongoDB is really being used), that an admin login is stopped until 2FA is done, and that the logs contain the request, register and login events but never the password or the full email address. So the pipeline proves that **both Dockerfiles build and the whole stack works together**, not just that each part passes its own tests.
+
+### Design decisions
+* **Fails loudly.** Semgrep runs with `--error`, `npm audit` with `--audit-level=high`, `docker compose up` with `--wait`, and Newman exits non-zero on one failed assertion. A green tick therefore means something.
+* **Real databases and real servers.** The API tests run against MongoDB 7 and a real Express process, not mocks. The rate-limit suite starts a second server with low limits so the limiter can be tested properly.
+* **Least privilege.** The workflow has `permissions: contents: read`, so a compromised step cannot push code or edit the repository. The only secrets are random values created inside the Docker job and thrown away with the runner, so the repository has no pipeline secrets to leak.
+* **Pinned actions.** Every third-party action is pinned to a full commit SHA instead of a tag like `@v4`, because a tag can be moved to malicious code after it was reviewed. The version is kept in a comment beside the SHA.
+* **Reports are kept.** The Newman reports and the Semgrep results are uploaded as artifacts (`newman-reports`, `static-analysis-results`) even when a step fails, so a failure can be investigated from the run page.
+* **Fast feedback.** npm downloads are cached, and a newer push to the same branch cancels the older run.
+* **Updates are tested before they are merged.** [`.github/dependabot.yml`](.github/dependabot.yml) opens weekly pull requests for npm packages, the Docker base images and the GitHub Actions themselves, and this pipeline tests each one. Dependabot waits 7 days after a release before suggesting it, so a freshly published (and possibly compromised) version is not adopted straight away.
+
+### The pipeline catching a real mistake
+The pipeline has failed for a real reason, which shows it does what it says. One pull request was merged with an out-of-date `backend/package.json` that was missing the `lint` script and the `pino` logging dependency. The run went red in two jobs: the Backend job stopped with `Missing script: lint`, and the Docker job stopped with `Cannot find module 'pino'` because the API container crashed on start and never became healthy. The cause was found from the job logs, `package.json` was corrected, and the next run was green. A local test run had not caught it because the local `node_modules` still had the package installed, which is exactly the kind of mistake a clean `npm ci` in CI exists to find.
+
+### Running the same checks locally
+```bash
+cd backend
+npm ci
+npm run lint
+npm run test:unit
+npm run test:api       # starts its own throwaway server and database, needs MongoDB running
+
+cd ../frontend
+npm ci
+npm run lint
+npm test
+npm run build
+
+cd ..
+docker compose up --build -d --wait     # needs a .env, see Getting Started
+bash scripts/docker-smoke.sh
+```
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Static Analysis
+
+Static analysis reads the source code without running it and flags patterns that are known to be dangerous. It runs in the **Static analysis and dependency audit** job of the pipeline, and the job is red if it finds anything, so a security problem cannot be merged unnoticed.
+
+### What runs
+| Tool | What it checks | Where it runs | Fails the build when |
+|---|---|---|---|
+| **Semgrep** (open source), rule sets `p/javascript`, `p/nodejs`, `p/owasp-top-ten`, `p/dockerfile` | Injection, unsafe use of cryptography, insecure patterns in Express and Node code, OWASP Top 10 patterns, insecure Dockerfile instructions. Scans the whole repository: backend, frontend, Dockerfiles and the nginx configuration | CI, every push and pull request | There is **any** finding (`--error`) |
+| **ESLint** with `eslint-plugin-security` | Unsafe regular expressions (ReDoS), `eval`, `child_process`, object-key injection, timing-unsafe comparisons, plus ESLint's bug rules. The frontend uses ESLint with the React hooks rules | CI, Backend and Frontend jobs | A lint error |
+| **`npm audit`** | Known vulnerabilities (CVEs) in the production dependencies of the backend and the frontend | CI, same job as Semgrep | A **high** or **critical** vulnerability |
+| **Dependabot** | New versions of dependencies, Docker base images and GitHub Actions | GitHub, weekly | It opens a pull request, which the pipeline then tests |
+
+Semgrep was chosen because it is free for private repositories, understands JavaScript, Node.js and Docker, and works from a single command with no account. GitHub's own CodeQL scanning on a private repository needs a paid GitHub plan.
+
+### Results
+* The Semgrep step passes on `main` with **zero findings**.
+* `npm audit --omit=dev` reports **0 vulnerabilities** for the production dependencies of both the backend and the frontend.
+* Both results are saved as artifacts on every run: `static-analysis-results` contains `semgrep.sarif` (machine readable, can be opened in a SARIF viewer) and `semgrep.txt` (plain text).
+* Four moderate advisories remain in the frontend's **development** tooling (the Vite/Vitest toolchain). They are not part of the built website or the Docker image, so they do not affect users; they are listed under *Known limitations* in the Security Review.
+
+### What the first scans found, and what was done
+The first scans (Semgrep, `npm audit` and a review of the pipeline itself) did not start clean. Each finding was understood, fixed at its cause, and verified by re-running the tests rather than silenced:
+
+| Finding | Why it matters | Fix |
+|---|---|---|
+| **8 vulnerable production dependencies in the backend** (1 critical in `proxy-addr`, 2 high in `body-parser` and `zod`, 4 moderate, 1 low) and **6 in the frontend** (2 high) | Known, published weaknesses in code the app ships. `proxy-addr` decides which client IP the rate limiter and the logs see, and `body-parser` reads every request | Updated with `npm audit fix`, then the whole test suite and Newman were re-run to confirm nothing broke. Both apps now report 0 |
+| **AES-GCM decryption without a fixed authentication tag length** (`secretBox.js`, which encrypts the 2FA secrets) | With a shorter tag accepted, a forged ciphertext is far easier to pass off as genuine | The tag length is fixed at 16 bytes when creating the cipher, and the stored length is checked before decrypting. A unit test covers a shortened tag |
+| **nginx used the `$host` variable in a redirect** | `$host` comes from the request's `Host` header, which the client controls, so a crafted request could bounce a user to another site | The redirect uses a configured `PUBLIC_HOST` value and `$proxy_host` instead of the client's header |
+| **Actions referenced by tag** (for example `@v4`) | A tag can be moved to different code after it was reviewed, which is how pipelines get taken over | Every action is pinned to a full commit SHA, and Dependabot proposes updates |
+| **No quarantine on new dependency versions** | A package version published minutes ago, possibly by a hijacked account, would be proposed at once | Dependabot `cooldown` of 7 days |
+
+### How to run it yourself
+```bash
+pip install semgrep
+semgrep scan --config p/javascript --config p/nodejs --config p/owasp-top-ten --config p/dockerfile --exclude node_modules --exclude reports --exclude dist --metrics=off --error
+
+cd backend && npm run lint && npm audit --omit=dev --audit-level=high
+cd ../frontend && npm run lint && npm audit --omit=dev --audit-level=high
+```
+The same results appear on the **Actions** tab: open a run, then the *Static analysis and dependency audit* job, and download the `static-analysis-results` artifact.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

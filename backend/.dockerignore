@@ -1,0 +1,13 @@
+# never copy secrets, certificates, dependencies or test output into the image
+node_modules
+.env
+.env.*
+*.pem
+*.key
+reports
+tests
+eslint.config.js
+Dockerfile
+.dockerignore
+.git
+*.log

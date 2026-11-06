@@ -7,6 +7,13 @@
 const express = require('express');
 const app = express();
 
+//behind a reverse proxy (the nginx container) the real client address arrives in X-Forwarded-For. TRUST_PROXY is the number of proxy hops to trust.
+//left unset when the API is reached directly, so nobody can fake their address to dodge the rate limits
+const proxyHops = parseInt(process.env.TRUST_PROXY, 10);
+if (proxyHops > 0) {
+    app.set('trust proxy', proxyHops);
+}
+
 //-----------------------------------------------------------
 //security headers (CSP, HSTS, etc.), CORS and no-store caching, first so every response carries them
 const { applySecurityMiddleware } = require('./middleware/securityMiddleware');

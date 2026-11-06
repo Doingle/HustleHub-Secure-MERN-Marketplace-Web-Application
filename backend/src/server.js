@@ -8,13 +8,14 @@
 
 //-----------------------------------------------------------
 //load environment variables
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 const path = require('path');
 const fs = require('fs');
 const https = require('https');
 
 const app = require('./app');
 const { connectDB } = require('./config/db');
+const { configProblems } = require('./config/validateConfig');
 const { logEvent, flushLogs, shippingEnabled } = require('./utils/logger');
 const PORT = process.env.PORT || 3000;
 const USE_HTTPS = process.env.USE_HTTPS === 'true';
@@ -35,6 +36,14 @@ function stopOnSignal(server) {
 
 //the database must be reachable before the server accepts any request
 async function start() {
+  //a missing, short or placeholder JWT_SECRET makes every login token forgeable: that stops a production server, and is a loud warning anywhere else
+  const problems = configProblems();
+  const production = process.env.NODE_ENV === 'production';
+  problems.forEach((problem) => logEvent('config.weak', { problem }, production ? 'error' : 'warn'));
+  if (production && problems.length > 0) {
+    throw new Error('Refusing to start with unsafe settings, see the config.weak lines above');
+  }
+
   await connectDB();
   logEvent('server.database.connected');
 

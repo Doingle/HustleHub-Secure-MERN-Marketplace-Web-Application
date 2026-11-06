@@ -65,6 +65,7 @@
   <li><a href="#https-implementation">HTTPS Implementation</a></li>
   <li><a href="#rate-limiting-across-the-api">Rate Limiting</a></li>
   <li><a href="#account-lockout-and-password-policy">Account Lockout and Password Policy</a></li>
+  <li><a href="#logging-and-monitoring">Logging and Monitoring</a></li>
   <li><a href="#security-headers-and-content-security-policy">Security Headers and CSP</a></li>
   <li>
     <a href="#input-validation-and-error-handling">Input Validation and Error Handling</a>
@@ -492,6 +493,58 @@ Headers are set with [Helmet](https://helmetjs.github.io/) as the first middlewa
 **Benefits for HustleHub+:** The session token lives in `sessionStorage`, which any injected script could read. A strict CSP is what stops that script from running or from sending the token anywhere, so it is the second line of defence behind input sanitisation.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Logging and Monitoring
+Every important event is written as **one JSON line** (structured logging with [pino](https://getpino.io)), so it can be searched, counted and alerted on instead of read by eye. Lines go to the console (`docker compose logs -f api`) and, when configured, to **Better Stack Logs**, a cloud log platform, so the evidence survives a restarted or deleted container.
+
+Example lines (real output from the Docker stack):
+```json
+{"level":"info","time":"2026-11-06T11:19:20.574Z","service":"hustlehub-api","requestId":"e033fe86","ip":"172.20.0.1","event":"auth.register","userId":"6aedb7b8043c27bde7294e04","role":"client"}
+{"level":"warn","time":"2026-11-06T11:19:38.653Z","service":"hustlehub-api","requestId":"bf54ee90","ip":"172.20.0.1","event":"auth.account.locked","email":"gho••••@example.com","lockedUntil":"2026-11-06T11:34:38.640Z","maxAttempts":5}
+{"level":"warn","time":"2026-11-06T11:19:37.477Z","service":"hustlehub-api","requestId":"fa4b5df5","ip":"172.20.0.1","event":"security.access_denied","reason":"role","userId":"6aedb7b8043c27bde7294e04","role":"client","allowed":["admin"],"path":"/api/admin/users"}
+```
+
+### What is logged, and why it matters
+| Event (`event` field) | Level | Logged when | Why it matters for monitoring and security |
+|---|---|---|---|
+| `http.request` | info, warn for 4xx, error for 5xx | Every request: method, path, status, duration, user and role | The baseline. A jump in 401s, 404s or 5xx shows scanning, an attack or a bug. Slow endpoints show up in the durations |
+| `http.client_error`, `http.server_error` | warn, error | An error response. A 5xx includes the stack trace and the `requestId` the user was shown | Support can find the exact failure from the reference a user quotes. The stack stays in the log and never reaches the response |
+| `auth.register`, `auth.register.rejected` | info, warn | An account is created, or an address was already taken | Mass sign-ups and probing for registered addresses |
+| `auth.login.success`, `auth.login.failed`, `auth.login.suspended`, `auth.login.second_factor_required` | info, warn | Every login attempt and its outcome. A failure says why (`wrong_password` or `unknown_email`), the caller is never told | Brute force and credential stuffing show as many failures from one address or for one account |
+| `auth.account.locked`, `auth.login.blocked` | warn | An account was locked after repeated failures, or a login was refused because it is locked | Proves the lockout works, and shows who is being targeted |
+| `auth.2fa.enabled`, `auth.2fa.disabled`, `auth.2fa.failed`, `auth.2fa.locked` | info, warn | Two factor changes and wrong codes | Someone turning off 2FA, or guessing codes, is a sign of account takeover |
+| `auth.token.rejected`, `auth.access.suspended` | warn | A forged, expired or malformed token, a half-finished (2FA) token used as a session, or a suspended account still using a token | Forged or stolen tokens, and attempts to skip the second factor |
+| `security.access_denied` | warn | A user hit a route their role does not allow, or someone else's resource | Privilege escalation and ID-guessing attempts are blocked by access control, and this is where you see them |
+| `security.rate_limited` | warn | A rate limit refused a request | Automated abuse and floods |
+| `booking.created`, `booking.status_changed` | info | A booking is made, completed or cancelled, with who did it | The business audit trail, useful in a dispute |
+| `transaction.recorded`, `transaction.refunded`, `transaction.failed` | info, error | A simulated payment is recorded with the HustleHub+ cut, refunded, or failed and rolled back | The money trail: totals can be reconciled against the admin report, and a failure is never silent |
+| `admin.action` | info | An admin suspends or unlocks an account, removes a gig or dismisses a report | The audit trail for the most powerful role |
+| `server.started`, `server.stopping`, `server.database.connected`, `server.start_failed` | info, error | Start, stop and startup failures | Availability, and proof the server shuts down cleanly |
+| `currency.provider`, `config.totp_key_derived` | warn | The rate provider failed, or a recommended setting is missing | Problems with a third party or the configuration |
+
+Every line also carries `level`, `time`, `service` and `host`. Inside a request it carries the `requestId` (the same id is sent back in the `X-Request-Id` response header) and the client address `ip`, so all lines for one request can be found together.
+
+### What is never logged
+Passwords and hashes, session and pending tokens, two factor secrets and codes, `Authorization` headers, request and response bodies, and query strings (they can hold search terms). Email addresses are masked (`tha••••@example.com`). A redaction list is the safety net: any field named `password`, `token`, `secret` or `authorization` is replaced with `[redacted]` even if someone logs it by mistake. Client addresses are logged because they are what makes an attack traceable, so access to the log platform should be limited to the team.
+
+### Using the logs to judge whether the controls work
+The logs are also how the security controls are checked in practice: `auth.account.locked` after five failures shows the lockout working, `security.access_denied` shows access control blocking a client who calls an admin route, `security.rate_limited` shows the limiters, and `auth.token.rejected` with `pending_token_used_as_session` shows the 2FA bypass being refused. Alert rules worth setting in the platform: more than a handful of `auth.account.locked` in ten minutes, any `level:error`, any `pending_token_used_as_session`, a spike in `security.rate_limited`, and any `transaction.failed`.
+
+### Setting up Better Stack
+1. Create a free account at [betterstack.com/logs](https://betterstack.com/logs) and add a **source** of type Node.js (or HTTP).
+2. Copy the source's **token** and **ingesting host** from its page.
+3. Put them in `backend/.env` (or the root `.env` for Docker Compose), never in the code or the chat:
+```
+BETTERSTACK_SOURCE_TOKEN=...
+BETTERSTACK_INGESTING_HOST=...
+```
+4. Check them with `npm run log:test` in `backend/`. It sends one test event and says whether the platform accepted it. Start the API and the events appear in the platform's live tail.
+
+Without these two values the API simply logs to the console. `LOG_LEVEL` (`debug`, `info`, `warn`, `error`, `silent`) controls how much is written. Sending to the cloud never slows or breaks the API: lines are batched, a failed send is retried, the oldest lines are dropped if the platform stays unreachable, and the last lines are flushed when the server stops.
+
+### How it is tested
+* `npm run test:unit`: the redaction of secrets, the request id on every line (even after an `await`), the access log (no query string, no headers, no health-check noise), what the login and registration code logs and never logs (password, token, full email), and the cloud shipper against a local stand-in server (batching, order, retry, a dead platform never throws, the token never appears in an error report).
+* `bash scripts/docker-smoke.sh` also checks that the running containers log requests, registrations and logins, and that the password and full email address appear in none of the log lines.
 
 ## Input Validation & Error Handling
 

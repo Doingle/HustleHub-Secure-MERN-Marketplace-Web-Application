@@ -9,6 +9,7 @@ import { useApi } from '../../hooks/useApi';
 import { formatDate, formatMonthYear } from '../../utils/format';
 import { bookingSplit } from '../../utils/platformFee';
 import { ReceiptModal } from '../../components/gigs/ReceiptModal';
+import { TaxDashboard } from '../../components/income/TaxDashboard';
 import { Amount } from '../../components/ui/Amount';
 import { CoverImage } from '../../components/ui/CoverImage';
 import { LoadingBlock, ServerErrorState } from '../../components/ui/States';
@@ -105,6 +106,9 @@ export default function IncomePage() {
           </div>
         ) : null}
       </header>
+
+      {/* Loads on its own, so a problem with the estimate never hides the bookings below */}
+      <TaxDashboard />
 
       {loading && !data ? (
         <LoadingBlock label="Loading bookings" />

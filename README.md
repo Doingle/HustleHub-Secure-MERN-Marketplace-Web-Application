@@ -64,6 +64,7 @@
   <li><a href="#admin-api">Admin API</a></li>
   <li><a href="#https-implementation">HTTPS Implementation</a></li>
   <li><a href="#rate-limiting-across-the-api">Rate Limiting</a></li>
+  <li><a href="#account-lockout-and-password-policy">Account Lockout and Password Policy</a></li>
   <li><a href="#security-headers-and-content-security-policy">Security Headers and CSP</a></li>
   <li>
     <a href="#input-validation-and-error-handling">Input Validation and Error Handling</a>
@@ -363,6 +364,7 @@ All routes under `/api/admin` require an admin session. Responses never include 
 |---|---|
 | `GET /api/admin/users` | List accounts. Query: `q` (search), `role`, `status`, `page`, `pageSize` (max 100) |
 | `PATCH /api/admin/users/:id` | `{ "status": "active" \| "suspended" }`. Admin accounts cannot be suspended |
+| `POST /api/admin/users/:id/unlock` | Ends an account lockout early (see [Account Lockout](#account-lockout-and-password-policy)). Safe to repeat. The user list also shows `locked` for every account |
 | `GET /api/admin/transactions` | Every booking's transaction with the platform cut recorded on it, plus platform totals |
 | `GET /api/admin/gigs` | Every gig with owner status, booking count and open reports |
 | `DELETE /api/admin/gigs/:id` | Take a gig down. Its open reports are closed, existing bookings and transactions are left alone, and the owner cannot republish it |
@@ -430,6 +432,39 @@ A blocked request gets `429` with `{ "error": "...", "retryAfterSeconds": n }` p
 **Known limitation:** counters are held in memory, so they reset when the server restarts and are not shared between multiple server instances. A shared store such as Redis would be the next step for a multi-instance deployment.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Account Lockout and Password Policy
+Two protections against guessed and stolen passwords, on top of the per-IP [rate limits](#rate-limiting-across-the-api).
+
+### Account lockout
+After **5 wrong passwords** for one email address, every login for that address is refused for **15 minutes**, even with the correct password. Both numbers can be changed with `LOCKOUT_MAX_ATTEMPTS` and `LOCKOUT_MINUTES`.
+
+| Behaviour | Why |
+|---|---|
+| Counted **per email address**, in its own `loginattempts` collection, not on the user | An address with no account is counted and locked exactly like a real one, so an attacker cannot find out which addresses are registered by seeing which ones lock |
+| The 429 answer is identical for real and invented addresses (`error` + `retryAfterSeconds`, plus a `Retry-After` header) | Same reason. The frontend already turns it into a countdown |
+| While locked, the password is not checked at all | A guesser cannot learn that a guess was right |
+| An address with no account is checked against a dummy hash, so it takes as long as a real login | Response time no longer reveals which addresses are registered |
+| A correct password clears the count. Old failures expire by themselves (MongoDB TTL index) | A normal user who mistypes twice is never penalised later |
+| An admin can see `locked` in the user list and unlock with `POST /api/admin/users/:id/unlock` | A real user is not stuck waiting if support can verify them |
+
+Known trade-off: someone who knows an email address can lock that account for 15 minutes by guessing wrongly. The lock is short, the IP rate limit stops a flood from one address, and an admin can unlock. The alternative, never locking, leaves the account open to unlimited guessing.
+
+### Password policy
+Applied when registering, on top of the 8 to 72 character length rule. The error names the problem so the user knows what to change.
+
+| Rule | Example that is refused |
+|---|---|
+| Not a commonly used password (checked offline against a built-in list, nothing leaves the server) | `password123`, `qwerty`, `iloveyou` |
+| Not a common password with digits or symbols added to the end | `Password1!`, `Welcome2024`, `Summer2025!!` |
+| Does not contain the email name before the @ (or a piece of it, so `thandi` and `mokoena` for `thandi.mokoena@example.com`) or a word of the full name, 4 or more letters | `thandi-Rocks-99` for `thandi@example.com` |
+| Not one or two characters repeated (fewer than 5 different characters) | `aaaaaaaa`, `abababab` |
+
+Long passphrases such as `Cobalt-Harbour-42x` are accepted.
+
+### How it is tested
+* `npm run test:unit`: the policy rules and the login flow (locked, unknown address, correct password) run without a database, including proof that a locked account's password is never checked.
+* Newman, folder **8. Password policy and account lockout** in the admin collection (29 requests): refused and accepted passwords, five wrong attempts then `429` even with the right password, an unregistered address locking identically, the admin seeing and clearing the lock, role denials on the unlock endpoint, and the counter resetting after a successful login.
 
 ## Security Headers and Content Security Policy
 Headers are set with [Helmet](https://helmetjs.github.io/) as the first middleware, so **every** response carries them, including errors, `404`s and `429`s.
@@ -617,7 +652,7 @@ This starts its own server and throwaway database, seeds an admin with a random 
 | Suite | Collection | What it proves |
 |---|---|---|
 | `part1-auth` | `HustleHub.postman_collection.json` | Registration, login, validation, sanitisation, gigs, bookings, transactions, income |
-| `admin-rbac-security` | `HustleHub.admin-rbac.postman_collection.json` | Role denials on every admin endpoint, token tampering, half-finished (2FA) tokens refused, suspension and lock-out, cut calculations, reports and takedowns, refunds, security headers, CSP and CORS |
+| `admin-rbac-security` | `HustleHub.admin-rbac.postman_collection.json` | Role denials on every admin endpoint, token tampering, half-finished (2FA) tokens refused, suspension and lock-out, password policy and account lockout, cut calculations, reports and takedowns, refunds, security headers, CSP and CORS |
 | `currency` | `HustleHub.currency.postman_collection.json` | Display currency: authentication required, the rates endpoint, saving a preference, strict rejection of invalid input, nothing leaked from the rate provider |
 | `rate-limiting` | `HustleHub.rate-limit.postman_collection.json` | Register, login and currency limits, successful logins not counted, `429` body and headers (run against a server started with low limits) |
 

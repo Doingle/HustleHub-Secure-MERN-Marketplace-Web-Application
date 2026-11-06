@@ -78,6 +78,7 @@
   <li><a href="#code-structure">Code Structure</a></li>
   <li><a href="#postman-testing">Postman Testing</a></li>
   <li><a href="#frontend-testing">Frontend Testing</a></li>
+  <li><a href="#security-review">Security Review</a></li>
   <li><a href="#video-demonstration">Video Demonstration</a></li>
   <li><a href="#references">References</a></li>
 </ol>
@@ -808,6 +809,121 @@ npm test
 
 
 Runs the Vitest suite (component rendering, form input and submission, and API client behaviour).
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Security Review
+
+This is the review of the finished system: what could go wrong, what stops it, how that is proven, and what is still not covered. Every control below is in the code and has a test, a Postman/Newman request, or a CI check behind it, so the claim can be re-checked and does not rest on this page.
+
+**How the review was done**
+1. Every route was listed and checked for the three things an attacker needs: is input validated, is the caller authenticated, is the caller allowed. Every route that takes a body, a query or an `:id` goes through `validate(...)`, and the only public routes are register, login, the 2FA login step, health, currency rates and the public gig listing.
+2. The code was searched for the usual dangerous patterns (`eval`, string-built queries, `innerHTML` / `dangerouslySetInnerHTML`, secrets in code, `Math.random` for security). None were found in the shipped code.
+3. Git history was scanned for secrets. None were committed; the compose file only reads `${MONGO_PASSWORD}` from the environment.
+4. Semgrep (OWASP Top 10, Node.js, JavaScript and Dockerfile rules) and `npm audit` run on every push in CI and fail the build on a finding. The first runs found real issues, listed in *What the review found and fixed*.
+5. The whole API was attacked with Newman: forged and tampered tokens, other users' ids, wrong roles, injection payloads, oversized bodies and rate-limit floods (five suites, 337 requests and 578 assertions at the time of writing).
+
+### Threats and the protections against them
+
+**1. Injection (OWASP A03)**
+
+| Threat | Protection | Where it is proven |
+|---|---|---|
+| NoSQL operator injection, for example `{"email": {"$ne": null}}` | Request bodies, queries and params are checked by strict zod schemas that reject unknown fields. Keys starting with `$` or containing `.` are rejected before they reach a query. Values used in queries are cast with `String()`. | Newman sanitisation requests; validation unit tests |
+| Regex injection / ReDoS through search text | Search text is escaped before it is used in a pattern | Code review (`gigService`) |
+| Mass assignment (sending `role: "admin"`, `price` or `platformCut`) | Unknown fields are refused. Price, platform cut and tax are always calculated on the server and never read from the client. | RBAC and booking Newman suites |
+| Oversized payloads | `express.json({ limit: '10kb' })` | Code review (`app.js`) |
+
+**2. Cross-site scripting (OWASP A03)**
+
+| Threat | Protection | Where it is proven |
+|---|---|---|
+| Stored script in a gig title, brief or report | Free text is cleaned with sanitize-html on the way in. React escapes everything it renders, and the frontend has no `innerHTML`, `dangerouslySetInnerHTML` or `eval`. | Newman sanitisation requests; frontend tests |
+| Injected script running anyway | A strict Content Security Policy with no `unsafe-inline` and no `unsafe-eval`, `frame-ancestors 'none'`, `nosniff` | CSP tests; see *Security Headers and CSP* |
+| Malicious image or redirect URLs | Image URLs must be https. The post-login redirect only accepts paths on the same site. | `safeRedirectPath` tests |
+
+**3. Broken authentication (OWASP A07)**
+
+| Threat | Protection | Where it is proven |
+|---|---|---|
+| Stolen password database | Passwords hashed with argon2id, never stored or logged in plain text | Auth tests |
+| Password guessing and credential stuffing | Account lockout (5 wrong passwords locks the email for 15 minutes, unknown emails included, so it does not reveal which accounts exist), plus per-IP rate limits on login, register and 2FA | `lockoutFlow` tests; rate-limit Newman suite |
+| Knowing which emails exist from the response time | Login runs a dummy hash when the email is unknown, so both cases take about the same time. Error messages are the same for a wrong email and a wrong password. | Auth tests |
+| Weak or reused passwords | Password policy: length, an offline list of common passwords, common substitutions (`P@ssw0rd`), the name or email inside the password, and repeated characters | `passwordPolicy` tests |
+| Forged or tampered login token | JWT with the algorithm pinned to HS256 (`alg: none` and other algorithms are refused), 1 hour lifetime, and the user is reloaded from the database on every request so a deleted or changed account stops working | `pendingToken` tests; Newman tamper requests |
+| A half-finished login used as a full one | The short token issued between the password and the 2FA code carries a `purpose` claim and is signed with a separate derived key, so it is refused on every normal route | `pendingToken` tests |
+| Stolen password but not the phone | TOTP two-factor authentication. Secrets are stored encrypted (AES-256-GCM with the tag length enforced). A used code cannot be replayed. Admin accounts must have 2FA by default. | `secretBox` tests; see *Two Factor Authentication* |
+| Guessable signing secret | The server refuses to start in production if `JWT_SECRET` is missing, a placeholder, shorter than 32 characters or made of too few different characters. Outside production it logs a warning. | `validateConfig` tests (they start a real server process) |
+| Session left open on a shared computer | Automatic logout after 15 minutes of inactivity | Frontend tests |
+| Traffic read on the network | HTTPS with HSTS; in Docker, nginx terminates TLS and only nginx is exposed | See *HTTPS Implementation*; `docker-smoke.sh` |
+
+**4. Broken access control (OWASP A01)**
+
+| Threat | Protection | Where it is proven |
+|---|---|---|
+| Using a route without logging in | `requireAuth` on every route except the short public list above | Newman: every protected route without a token returns 401 |
+| A client calling freelancer or admin routes | `requireRole(...)` on each route; all admin routes sit behind one router-level check | RBAC Newman suite |
+| Reading or changing another user's booking, gig or earnings | Ownership is checked in the service, not only in the route, and a stranger gets 404, so an id cannot be used to learn that a record exists. The tax estimate is built from the logged-in freelancer's own bookings only. | RBAC and booking Newman suites |
+| Changing a price or tax figure after booking | The price, platform cut and tax-relevant fields are immutable once saved | Booking model tests |
+
+**5. Other threats**
+
+| Threat | Protection | Where it is proven |
+|---|---|---|
+| Cross-site request forgery | The API uses a bearer token in the `Authorization` header, not cookies, so a foreign site cannot make the browser attach it. CORS only allows the configured frontend origin. | CORS Newman requests |
+| Denial of service by flooding | Rate limits on login, register, 2FA, bookings, reports, gig writes and currency, a 10 kb body limit | Rate-limit Newman suite |
+| Server-side request forgery | The only outgoing request is the currency lookup, to a fixed address; no user input is placed in the address | Code review |
+| Leaking details in errors | Errors return a short message (plus a request id for server faults); stack traces and database errors stay in the server log | Code review (`errorMiddleware`) |
+| Personal data in logs | Logs are JSON lines with passwords, tokens, headers and bodies never recorded, emails masked, and values redacted by field name. The same lines go to Better Stack. | `logger` and `authEvents` tests; see *Logging and Monitoring* |
+| Vulnerable dependencies | `npm audit` (production, high and above) fails CI, Dependabot opens update PRs with a 7-day cooldown, GitHub Actions are pinned to commit SHAs | CI; 0 production vulnerabilities at the time of writing |
+| Insecure code patterns | Semgrep with `--error` on every push | CI static-analysis job |
+| Insecure containers | The API runs as a non-root user; the database is not published to the host and needs a login; secrets come from `.env` (git-ignored) | `docker compose ps`; `docker-smoke.sh` |
+| Secrets in the repository | Secrets only in git-ignored `.env` files; `.env.example` holds placeholders | History scan, no secrets found |
+| Attacks nobody noticed | Failed logins, lockouts, forbidden requests and rejected tokens are logged as named events that can be searched and alerted on | Better Stack live tail |
+
+### What the review found and fixed
+The review found real problems, and they were fixed rather than left in a list:
+
+| Finding | Fix |
+|---|---|
+| `JWT_SECRET` was never checked. The placeholder in `.env.example` is long enough to look fine, and anyone who has read the repository could forge a token for any account, admin included. | Startup validation (`config/validateConfig.js`): production refuses to start, other environments warn. Tested with real server processes. |
+| 2FA encryption accepted a shortened GCM authentication tag, which weakens tamper detection (found by Semgrep) | Tag length fixed at 16 bytes, and the length is checked when decrypting |
+| CI actions referenced by mutable tags (`@v4`), so a changed upstream tag could run attacker code in the pipeline | Pinned to full commit SHAs |
+| nginx used the request's `Host` header for its redirect, which a client controls (found by Semgrep) | Redirects use a configured `PUBLIC_HOST` |
+| Login timing differed between existing and unknown emails | Dummy hash for unknown emails |
+| Behind the proxy every user shared one IP, so one person's rate limit applied to everybody | `TRUST_PROXY=1` in Docker, tested |
+| A 2FA pending token could have been accepted as a session token | `purpose` claim, separate key, refused by `requireAuth` |
+| Eight vulnerable dependencies | Updated; `npm audit` now reports 0 for production |
+
+### Known limitations
+These are not fixed, and a reader should know about them:
+
+* **Rate-limit counters live in each server process's memory.** One server instance is protected; several instances would each count separately, and a restart resets the counts. Production would use Redis. The account lockout is stored in MongoDB, so it does survive restarts and works across instances.
+* **A login token cannot be revoked before it expires (at most 1 hour).** Logging out removes it from the browser only. A deleted or role-changed account stops working at once, because the user is reloaded on each request.
+* **The token is kept in `sessionStorage`,** so a successful XSS attack could read it. The strict CSP, output escaping and sanitising are what reduce that risk; an HttpOnly cookie would remove it but needs CSRF protection added.
+* **Registering with an email that is taken returns a conflict,** which tells an attacker that the email has an account. Login does not leak this, registration does; the register rate limit slows enumeration.
+* **Lockout can be used to lock someone out on purpose** (five wrong guesses at their email). It was chosen over no lockout because it stops password guessing; it lasts 15 minutes and clears itself.
+* **No 2FA recovery codes, no email verification and no password reset.** There is no email service in this project.
+* **Payments are simulated,** so none of the payment-provider controls (PCI, webhooks, signed callbacks) apply.
+* **The CSP allows images from any https address** so freelancers can link their own pictures; scripts, styles and frames are locked down.
+* **Local development uses a MongoDB without a login** and a self-signed certificate in Docker (browsers show a warning). Neither would be used in production.
+* **Admin 2FA is on by default but can be switched off by an environment setting,** for local work.
+* **Logs contain IP addresses,** which are personal information under POPIA. They are only visible to the project's Better Stack account, and a retention period should be set there before real use.
+* **No penetration test or dynamic scanner (DAST) was run.** The review combined code reading, Semgrep, dependency audits and Newman attacks, which find a lot but not everything.
+* **Four moderate advisories remain in frontend development tools** (the Vite/Vitest toolchain). They are not part of the built site or the Docker image.
+
+### Re-checking this review yourself
+```bash
+cd backend
+npm run test:unit      # token, lockout, password policy, config and logging rules
+npm run lint
+npm audit --omit=dev   # production dependencies
+
+cd ../frontend
+npm test
+npm audit --omit=dev
+```
+The Newman attack suites are described in *Postman Testing*, and CI runs everything above plus Semgrep on every push.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

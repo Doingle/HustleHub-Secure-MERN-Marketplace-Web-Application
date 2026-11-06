@@ -1,0 +1,7 @@
+# Files that run inside Linux containers must keep LF line endings, even when checked out on Windows.
+# A CRLF in a shell script breaks its first line (#!/bin/sh^M) and the container fails to start.
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.template text eol=lf
+**/docker/*.conf text eol=lf
+docker-compose.yml text eol=lf

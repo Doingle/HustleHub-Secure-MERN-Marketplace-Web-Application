@@ -1,0 +1,144 @@
+name: CI
+
+# Runs on every push to main and on every pull request into main.
+# Any failing step fails the whole run, nothing here uses continue-on-error.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (lint, unit tests, API tests)
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ping:1}).ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      MONGODB_URI: mongodb://127.0.0.1:27017/hustlehub
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint (ESLint + security plugin)
+        run: npm run lint
+      - name: Unit tests
+        run: npm run test:unit
+      # starts its own throwaway server and database, runs all four Postman collections with Newman
+      # and exits non-zero if a single assertion fails
+      - name: API tests (Newman)
+        run: npm run test:api
+      - name: Keep the Newman reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: newman-reports
+          path: backend/reports/newman/
+          if-no-files-found: warn
+
+  frontend:
+    name: Frontend (lint, tests, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Tests (Vitest)
+        run: npm test
+      - name: Build
+        run: npm run build
+
+  static-analysis:
+    name: Static analysis and dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Install Semgrep
+        run: pip install semgrep
+      # fails the job on any finding. Results are also saved as SARIF and text for the submission evidence
+      - name: Semgrep (JavaScript, Node.js, OWASP Top 10 and Dockerfile rules)
+        run: >-
+          semgrep scan
+          --config p/javascript --config p/nodejs --config p/owasp-top-ten --config p/dockerfile
+          --exclude node_modules --exclude reports --exclude dist
+          --metrics=off --error
+          --sarif-output=semgrep.sarif --text-output=semgrep.txt
+      - name: Dependency audit, backend (production dependencies)
+        working-directory: backend
+        run: npm audit --omit=dev --audit-level=high
+      - name: Dependency audit, frontend (production dependencies)
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high
+      - name: Keep the analysis results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: static-analysis-results
+          path: |
+            semgrep.sarif
+            semgrep.txt
+          if-no-files-found: warn
+
+  docker:
+    name: Docker (build the images and run the whole stack)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      # random secrets that exist only for this run
+      - name: Create a throwaway .env
+        run: |
+          {
+            echo "MONGO_USER=hustlehub"
+            echo "MONGO_PASSWORD=$(openssl rand -hex 16)"
+            echo "JWT_SECRET=$(openssl rand -hex 32)"
+            echo "TOTP_ENCRYPTION_KEY=$(openssl rand -hex 32)"
+            echo "ADMIN_EMAIL=admin@example.com"
+            echo "ADMIN_PASSWORD=Aa1!$(openssl rand -hex 8)"
+          } > .env
+      # --wait blocks until every container reports healthy, so a container that cannot start fails this step
+      - name: Build the images and start MongoDB, the API and the web container
+        run: docker compose up --build -d --wait
+      - name: Smoke test the running stack through nginx
+        run: bash scripts/docker-smoke.sh
+      - name: Container logs
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Tear down
+        if: always()
+        run: docker compose down -v

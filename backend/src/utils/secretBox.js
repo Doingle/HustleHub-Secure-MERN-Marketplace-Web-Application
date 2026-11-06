@@ -4,6 +4,7 @@ const crypto = require('crypto');
 //aes gcm settings and stored format version
 const ALGORITHM = 'aes-256-gcm';
 const IV_BYTES = 12;
+const AUTH_TAG_BYTES = 16;
 const VERSION = 'v1';
 const HEX_KEY = /^[a-f\d]{64}$/i;
 
@@ -37,7 +38,7 @@ function encryptionKey() {
 //encrypts text for storage
 function encrypt(plainText) {
     const iv = crypto.randomBytes(IV_BYTES);
-    const cipher = crypto.createCipheriv(ALGORITHM, encryptionKey(), iv);
+    const cipher = crypto.createCipheriv(ALGORITHM, encryptionKey(), iv, { authTagLength: AUTH_TAG_BYTES });
     const data = Buffer.concat([cipher.update(String(plainText), 'utf8'), cipher.final()]);
 
     return [VERSION, iv.toString('hex'), cipher.getAuthTag().toString('hex'), data.toString('hex')].join(':');
@@ -53,8 +54,15 @@ function decrypt(stored) {
         throw new Error('Unreadable encrypted value');
     }
 
-    const decipher = crypto.createDecipheriv(ALGORITHM, encryptionKey(), Buffer.from(ivHex, 'hex'));
-    decipher.setAuthTag(Buffer.from(tagHex, 'hex'));
+    const tag = Buffer.from(tagHex, 'hex');
+
+    //GCM must be told how long the tag is, otherwise a shortened tag can be accepted and the ciphertext forged
+    if (tag.length !== AUTH_TAG_BYTES) {
+        throw new Error('Unreadable encrypted value');
+    }
+
+    const decipher = crypto.createDecipheriv(ALGORITHM, encryptionKey(), Buffer.from(ivHex, 'hex'), { authTagLength: AUTH_TAG_BYTES });
+    decipher.setAuthTag(tag);
 
     return Buffer.concat([decipher.update(Buffer.from(dataHex, 'hex')), decipher.final()]).toString('utf8');
 }

@@ -1,0 +1,39 @@
+# Keeps dependencies and the pinned GitHub Actions up to date automatically: Dependabot opens a pull request for each
+# update, and the CI pipeline then tests it before anyone merges it.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # wait a week after a release before proposing it, so a freshly published (possibly compromised) version is not adopted at once
+    cooldown:
+      default-days: 7
+  - package-ecosystem: npm
+    directory: /backend
+    schedule:
+      interval: weekly
+    # wait a week after a release before proposing it, so a freshly published (possibly compromised) version is not adopted at once
+    cooldown:
+      default-days: 7
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    # wait a week after a release before proposing it, so a freshly published (possibly compromised) version is not adopted at once
+    cooldown:
+      default-days: 7
+  - package-ecosystem: docker
+    directory: /backend
+    schedule:
+      interval: weekly
+    # wait a week after a release before proposing it, so a freshly published (possibly compromised) version is not adopted at once
+    cooldown:
+      default-days: 7
+  - package-ecosystem: docker
+    directory: /frontend
+    schedule:
+      interval: weekly
+    # wait a week after a release before proposing it, so a freshly published (possibly compromised) version is not adopted at once
+    cooldown:
+      default-days: 7

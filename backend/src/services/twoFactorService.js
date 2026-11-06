@@ -5,6 +5,7 @@ const { encrypt, decrypt } = require('../utils/secretBox');
 const { generateSecret, matchStep, otpauthUrl } = require('../utils/totp');
 const { signPendingToken } = require('../utils/twoFactorToken');
 const { sessionFor } = require('../utils/session');
+const { logEvent } = require('../utils/logger');
 
 //-----------------------------
 //wrong code limit and lock length
@@ -47,6 +48,7 @@ function assertNotLocked(twoFactor) {
 //-----------------------------
 //counts a failure and locks after too many
 async function recordFailure(userId) {
+    logEvent('auth.2fa.failed', { userId: String(userId) }, 'warn');
     const updated = await User.findByIdAndUpdate(
         userId,
         { $inc: { 'twoFactor.failedAttempts': 1 } },
@@ -59,6 +61,7 @@ async function recordFailure(userId) {
             { _id: userId },
             { $set: { 'twoFactor.failedAttempts': 0, 'twoFactor.lockedUntil': new Date(Date.now() + LOCK_MS) } }
         );
+        logEvent('auth.2fa.locked', { userId: String(userId), lockMinutes: LOCK_MS / 60000 }, 'warn');
     }
 }
 
@@ -177,6 +180,8 @@ async function enable(user, code, { issueSession } = {}) {
         }
     );
 
+    logEvent('auth.2fa.enabled', { userId: String(security._id) });
+
     const response = {
         message: 'Two factor authentication is on',
         twoFactorEnabled: true,
@@ -204,6 +209,8 @@ async function verifyLogin(user, code) {
     }
 
     await useCode(security, security.twoFactor.secret, code);
+
+    logEvent('auth.login.success', { userId: String(security._id), role: security.role, secondFactor: true });
 
     return {
         message: 'Login successful',
@@ -248,6 +255,8 @@ async function disable(user, password, code) {
             },
         }
     );
+
+    logEvent('auth.2fa.disabled', { userId: String(security._id) }, 'warn');
 
     return {
         message: 'Two factor authentication is off',

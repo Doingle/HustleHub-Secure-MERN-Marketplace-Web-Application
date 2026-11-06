@@ -3,6 +3,7 @@
 //-----------------------------------------------------------
 
 const { AppError } = require('./errorMiddleware');
+const { logEvent } = require('../utils/logger');
 
 const OBJECT_ID = /^[a-f\d]{24}$/i;
 
@@ -30,6 +31,7 @@ function requireOwnership(Model, { ownerField = 'owner', param = 'id', as = 'res
             // eslint-disable-next-line security/detect-object-injection -- ownerField is chosen by the developer in the route definition
             const isOwner = String(doc[ownerField]) === String(req.user.id);
             if (!isOwner && !allowRoles.includes(req.user.role)) {
+                logEvent('security.access_denied', { reason: 'not_owner', userId: req.user.id, resource: Model.modelName, resourceId: String(id) }, 'warn');
                 if (denyStatus === 403) {
                     throw new AppError('You do not have permission to change this resource', 403);
                 }

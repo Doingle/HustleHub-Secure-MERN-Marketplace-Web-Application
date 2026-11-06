@@ -45,10 +45,12 @@ echo "$login" | grep -q '"token"' && pass "login returns a token (data is stored
 code=$(get -o /dev/null -w '%{http_code}' "$HTTPS_BASE/api/auth/me")
 [ "$code" = "401" ] && pass "protected route refuses a request without a token (401)" || fail "protected route (got $code)"
 
-# 7. the admin account is created and must set up 2FA before getting a session
+# 7. the admin account is created and never gets a session from the password alone:
+#    before enrolling it must set up 2FA, afterwards it must send a code
 docker compose exec -T api npm run seed:admin >/dev/null 2>&1 && pass "admin account seeded"
 admin=$(get -X POST "$HTTPS_BASE/api/auth/login" -H 'Content-Type: application/json' \
   -d "{\"email\":\"${ADMIN_EMAIL:-admin@example.com}\",\"password\":\"$(grep '^ADMIN_PASSWORD=' .env | cut -d= -f2-)\"}")
-echo "$admin" | grep -q '"twoFactorSetupRequired":true' && pass "admin login requires 2FA setup before a session is issued" || fail "admin 2FA requirement"
+echo "$admin" | grep -qE '"twoFactor(Setup)?Required":true' && ! echo "$admin" | grep -q '"token"' \
+  && pass "admin login needs 2FA and issues no session from the password alone" || fail "admin 2FA requirement"
 
 echo "All smoke checks passed"

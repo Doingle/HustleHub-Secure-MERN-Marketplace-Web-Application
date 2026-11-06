@@ -200,6 +200,30 @@ The backend detects `frontend/dist` and serves the whole app from one address (f
 
 > **Windows Git Bash:** do not set `VITE_API_URL=/api` on the command line. Git Bash rewrites it into a Windows path. The default is already `/api`.
 
+### 10. Run the whole stack with Docker
+Needs [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker Engine with Compose v2). One command starts MongoDB, the API and the web app:
+```bash
+cp .env.example .env        # then fill in the secrets, the file explains how to generate each one
+docker compose up --build -d --wait
+docker compose exec api npm run seed:admin
+```
+Open `https://localhost:8443`. The browser warns about the certificate because nginx creates a self-signed one on first start. Accept it for local use, or mount your own `tls.crt` and `tls.key` at `/etc/nginx/certs`.
+
+| Service | Image | Reachable from |
+|---|---|---|
+| `web` | nginx serving the built React app, proxying `/api` to the API | your machine, on 8443 (HTTPS) and 8080 (redirects to HTTPS) |
+| `api` | the Express API (`backend/Dockerfile`) | the compose network only |
+| `mongo` | MongoDB 7 with a root login | the compose network only |
+
+What keeps the containers safe:
+* Only the web container publishes ports. The API and the database cannot be reached from outside the compose network.
+* No secrets are baked into an image. `JWT_SECRET`, `TOTP_ENCRYPTION_KEY` and the database login come from your git-ignored `.env`, and compose refuses to start if one is missing.
+* The API runs as the unprivileged `node` user and the images contain production dependencies only.
+* nginx sends the same Content Security Policy and security headers as the Express app, redirects HTTP to HTTPS, and forwards the real client address so the rate limits still work per client (`TRUST_PROXY=1`).
+* The HTTP redirect uses the configured `PUBLIC_HOST`, never the `Host` header the client sent, so it cannot be turned into an open redirect.
+
+Check the running stack with `bash scripts/docker-smoke.sh` (HTTPS, redirect, headers, register, login, protected route, admin 2FA requirement). Stop it with `docker compose down`, add `-v` to also delete the database volume.
+
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## API Functionality 

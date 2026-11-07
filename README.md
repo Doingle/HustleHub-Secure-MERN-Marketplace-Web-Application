@@ -376,6 +376,7 @@ A client books a package with `POST /api/bookings`; each booking creates exactly
 * Only clients can book. The request carries ids, a start date (a real date between tomorrow and a year ahead) and a brief, and **never a price**: the server reads it from the stored gig, so nobody can pay R50 for a R5 000 package.
 * Gigs that are drafts, deleted, removed or owned by a suspended freelancer return `404`.
 * Each transaction stores its own copy of the platform cut, worked out on the server in whole cents (rounded half up):
+
 | Order amount | Platform cut |
 |---|---|
 | Below R1 000 | 5% |
@@ -419,6 +420,7 @@ All routes need an admin session. Responses never include password hashes, and e
 3. **Projection:** `projected year = earned so far × days in the year ÷ days passed`. R20 000 earned in the first 73 of 365 days projects to R100 000.
 4. **Tax** on the projection comes from the SARS brackets below, minus the **primary rebate of R17 820**, never below zero (so nothing is owed on the first R99 000).
 5. **Set aside:** the yearly tax divided by 12 is the suggested monthly amount, and the share belonging to the days so far is the tax to date.
+
 | Taxable income (R) | Tax (R) |
 |---|---|
 | up to 245 100 | 18% of taxable income |

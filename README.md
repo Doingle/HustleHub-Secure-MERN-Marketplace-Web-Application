@@ -578,8 +578,10 @@ Besides the scan findings in [Static Analysis](#static-analysis), the review als
 * No penetration test or dynamic scanner (DAST) was run.
  
 ## Video Demonstration
+
+# - Part 3 Unlisted YouTube Demonstration Video: https://youtu.be/daqQ4hP7jTQ 
  
-- https://youtu.be/AMx83iDjQBk - (OLD P2) - UPDATE FOR P3
+- NB: (OLD PART 2 VIDEO! kept for reference): https://youtu.be/AMx83iDjQBk
 
 ## References
 Chiarelli, A. (2025). Demystifying JOSE, the JWT family: JWS, JWE, JWA, and JWK explained. [online] Auth0 - Blog. Available at: https://auth0.com/blog/demystifying-jose-jwt-family/ [Accessed 4 Sept. 2026].

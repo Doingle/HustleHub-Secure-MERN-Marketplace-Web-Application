@@ -61,39 +61,33 @@
 17. [Troubleshooting](#troubleshooting)
 18. [Video Demonstration](#video-demonstration)
 19. [References](#references)
-
-
 ## Project Overview
-HustleHub+ is a freelance marketplace for South Africa. Freelancers publish gigs with up to three pricing packages, and clients book them. Every booking creates a simulated payment (no real money moves), so freelancers get an income dashboard with an estimated South African income tax bill.
-
+HustleHub+ is a freelance marketplace for South Africa. Freelancers publish **gigs** with up to three pricing packages, and clients **book** them. Every booking creates a simulated payment (no real money moves), so freelancers get an income dashboard with an estimated South African income tax bill.
+ 
 | Role | What they do |
 |---|---|
 | **Client** | Browses live gigs, books a package, views receipts, reports misleading gigs |
 | **Freelancer** | Creates, edits and deletes gigs, sees bookings, income after the HustleHub+ cut, estimated tax and a monthly amount to set aside |
 | **Admin** | Suspends or reinstates accounts, takes gigs down, reviews reports, sees every transaction and the platform cut. Cannot sign up through the app and must use two factor authentication |
-
-
+ 
 The repository began as the Part 1 backend and now holds the whole system:
-
+ 
 | Area | Contents |
 |---|---|
 | **Backend** | Node.js 22, Express 5, MongoDB (Mongoose) |
 | **Frontend** | React 19 single page app (Vite) |
 | **DevSecOps** | Docker Compose stack (MongoDB, API, nginx over HTTPS), GitHub Actions pipeline, Dependabot |
 | **Tests** | 85 backend unit tests, 97 frontend tests, 5 Postman/Newman collections (337 requests) |
-
-
+ 
 ## Architecture
-The system follows the MERN pattern. In Docker only the nginx container is reachable from outside: it ends TLS, serves the built React app and forwards `/api` to the Express API on the internal network, which talks to MongoDB (never published to the host). Two optional outbound calls exist, both made by the server only: exchange rates (freecurrencyapi.com) and log shipping (Better Stack). Without Docker, Vite serves the UI on port 5173 and proxies `/api` to the API, or Express serves the built UI itself.
-
+The system follows the MERN pattern. In Docker only the **nginx** container is reachable from outside: it ends TLS, serves the built React app and forwards `/api` to the **Express API** on the internal network, which talks to **MongoDB** (never published to the host). Two optional outbound calls exist, both made by the server only: exchange rates (freecurrencyapi.com) and log shipping (Better Stack). Without Docker, Vite serves the UI on port 5173 and proxies `/api` to the API, or Express serves the built UI itself.
+ 
 Every request passes through the same layers before it reaches business logic:
  
 `logging → security headers and CORS → JSON parser (10 kb) → reject $ and prototype keys → rate limiter → requireAuth → requireRole → validate (strict Zod schemas, HTML stripped) → controller → service → model`
-
-The order of the per route steps varies slightly (a login is rate limited before it is validated, for example), and any error ends in one errorHandler. The backend is layered so each part has one job: routes wire endpoints to middleware, controllers handle request and response, services hold the business rules and ownership checks, and models talk to MongoDB.
-
-
-
+ 
+The order of the per route steps varies slightly (a login is rate limited before it is validated, for example), and any error ends in one `errorHandler`. The backend is layered so each part has one job: `routes` wire endpoints to middleware, `controllers` handle request and response, `services` hold the business rules and ownership checks, and `models` talk to MongoDB.
+ 
 ## Built With
  
 * [![JavaScript][JavaScript.js]][JavaScript-url]
@@ -109,16 +103,14 @@ The order of the per route steps varies slightly (a login is rate limited before
 * [![Helmet][Helmet.js]][Helmet-url]
 * [![Zod][Zod.dev]][Zod-url]
 * [![CORS][CORS.js]][CORS-url]
-
 | Layer | Libraries |
 |---|---|
 | **Backend** | Express 5, Mongoose 9, `argon2`, `jsonwebtoken`, `helmet`, `cors`, `express-rate-limit`, `zod`, `sanitize-html`, `pino`, `dotenv` |
 | **Frontend** | React 19, React Router 7, Vite, `lucide-react`, `qrcode-generator` (draws the 2FA QR code in the browser) |
 | **Testing and tooling** | Node's test runner, Newman, Vitest, React Testing Library, ESLint (with `eslint-plugin-security`), Semgrep |
 | **Infrastructure** | Docker Compose, MongoDB 7, nginx, GitHub Actions, Dependabot |
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
+ 
+ 
 ## Getting Started
  
 **Prerequisites:** Node.js 22 and npm; MongoDB running locally or an Atlas URI (not needed for Docker); `openssl` only for local HTTPS; Docker Desktop only for Option C.
@@ -164,27 +156,21 @@ Open `https://localhost:8443` (accept the self signed certificate, or mount your
 Demo data is not loaded in Docker (the API runs with `NODE_ENV=production`), so register accounts through the app. Check the stack with `bash scripts/docker-smoke.sh`. Stop it with `docker compose down` (add `-v` to delete the database).
  
 ### Configuration reference
-Templates are `backend/.env.example` and, for Docker, the root `.env.example`. All `.env` files are git ignored.
+Templates are `backend/.env.example` and, for Docker, the root `.env.example` (each variable is explained there). All `.env` files are git ignored. The ones you will actually set:
  
-| Variable | Default | Purpose |
-|---|---|---|
-| `PORT`, `USE_HTTPS` | `3000`, `true` | Listening port, and whether to serve HTTPS from `key.pem` and `cert.pem` |
-| `MONGODB_URI` | **required** | MongoDB connection string |
-| `JWT_SECRET` | **required** | Signs session tokens (32 or more random characters). Checked at startup |
-| `TOTP_ENCRYPTION_KEY` | derived outside production | Encrypts 2FA secrets. 64 hex characters, **required in production** |
-| `TWO_FACTOR_REQUIRED_ROLES` | `admin` | Roles that must use 2FA |
-| `NODE_ENV` | unset | `production` enables HSTS and makes unsafe settings stop the server |
-| `FRONTEND_ORIGIN` | `http://localhost:5173` | Origins allowed by CORS |
-| `TRUST_PROXY` | unset | Number of proxies in front of the API (`1` in Docker) |
-| `LOCKOUT_MAX_ATTEMPTS`, `LOCKOUT_MINUTES` | `5`, `15` | Account lockout |
-| `RATE_LIMIT_*` | see [Rate limiting](#rate-limiting) | Per IP limits and window lengths |
-| `FREECURRENCY_API_KEY` | unset | Enables exchange rates (without it prices stay in rand) |
-| `LOG_LEVEL`, `BETTERSTACK_SOURCE_TOKEN`, `BETTERSTACK_INGESTING_HOST` | `info`, unset | Log level and optional cloud logging |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `DEMO_PASSWORD` | none | Used by the seed scripts |
-| `CSP_IMG_SRC`, `CSP_REPORT_ONLY` | https images, `false` | Allowed image hosts, and a debug mode that logs CSP violations instead of blocking |
-| `MONGO_USER`, `MONGO_PASSWORD` | Docker only | MongoDB root login (letters and numbers only) |
-| `PUBLIC_HOST`, `PUBLIC_HTTPS_PORT`, `PUBLIC_HTTP_PORT` | `localhost`, `8443`, `8080` | Docker: the public address, used for the HTTP to HTTPS redirect and CORS |
-| `VITE_API_URL`, `VITE_PROXY_TARGET`, `VITE_IDLE_TIMEOUT_MINUTES` | `/api`, `https://localhost:3000`, `15` | Frontend build settings |
+| Variable | Purpose |
+|---|---|
+| `MONGODB_URI` | **Required.** MongoDB connection string |
+| `JWT_SECRET` | **Required.** Signs session tokens: 32 or more random characters, checked at startup |
+| `TOTP_ENCRYPTION_KEY` | Encrypts 2FA secrets: exactly 64 hex characters, **required in production** (derived from `JWT_SECRET` elsewhere) |
+| `USE_HTTPS` | `true` (default in the template) serves HTTPS from `key.pem` and `cert.pem` |
+| `NODE_ENV` | `production` enables HSTS and makes unsafe settings stop the server |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `DEMO_PASSWORD` | Used by the seed scripts |
+| `FREECURRENCY_API_KEY` | Optional: enables exchange rates (prices stay in rand without it) |
+| `BETTERSTACK_SOURCE_TOKEN`, `BETTERSTACK_INGESTING_HOST` | Optional: cloud logging |
+| `MONGO_USER`, `MONGO_PASSWORD`, `PUBLIC_HOST` | Docker only: database login (letters and numbers only) and the public address (ports `PUBLIC_HTTPS_PORT` 8443, `PUBLIC_HTTP_PORT` 8080) |
+ 
+Optional tuning: `FRONTEND_ORIGIN` (CORS), `TRUST_PROXY`, `TWO_FACTOR_REQUIRED_ROLES` (default `admin`), `LOCKOUT_MAX_ATTEMPTS` and `LOCKOUT_MINUTES` (5, 15), `RATE_LIMIT_*` ([Rate limiting](#rate-limiting)), `LOG_LEVEL`, `CSP_IMG_SRC`, `CSP_REPORT_ONLY`, and the frontend's `VITE_API_URL`, `VITE_PROXY_TARGET` and `VITE_IDLE_TIMEOUT_MINUTES`.
  
 ### npm scripts
 | `backend/` | Purpose | `frontend/` | Purpose |
@@ -197,16 +183,12 @@ Templates are `backend/.env.example` and, for Docker, the root `.env.example`. A
 | `npm run log:test` | Send one test event to Better Stack | | |
  
 ## Using the App
- 
-| Role | Pages | What you can do |
-|---|---|---|
-| Everyone | `/login`, `/register` | Sign up as a client or freelancer (password strength meter), sign in, enter the 2FA code |
-| Client | `/explore`, `/bookings` | Browse a feed of live gigs (categories, search, detail drawer), book a package, see bookings and receipts, report a gig |
-| Freelancer | `/freelancer/gigs`, `/freelancer/gigs/new`, `/freelancer/income` | Create, edit and delete gigs (live preview of the feed card), then see the income and tax dashboard and bookings received |
-| Admin | `/admin/users`, `/admin/gigs`, `/admin/transactions` | Suspend or reinstate accounts, review reports, take gigs down, see every payment and the platform cut |
-| Signed in | Account menu | Turn 2FA on or off, choose the display currency, log out |
- 
-The route guards only keep people out of pages that are not theirs: **the API enforces the same rules**. A "session ended" dialog appears on a `401` or after 15 minutes idle, rate limits show a "try again in N seconds" countdown, and a server error shows an `ERR-xxxx` reference that support can find in the logs.
+* **Everyone:** `/login` and `/register` (password strength meter, 2FA code step).
+* **Client:** `/explore` (feed of live gigs with categories, search and a detail drawer, from which you book a package or report a gig) and `/bookings` (bookings and receipts).
+* **Freelancer:** `/freelancer/gigs` and the gig editor (with a live preview of the feed card), and `/freelancer/income` (the income and tax dashboard, then bookings received).
+* **Admin:** `/admin/users` (suspend or reinstate, review reports), `/admin/gigs` (take down) and `/admin/transactions` (every payment and the platform cut).
+* **Account menu:** turn 2FA on or off, choose the display currency, log out.
+The route guards only keep people out of pages that are not theirs: **the API enforces the same rules**. A "session ended" dialog appears on a `401` or after 15 minutes idle, and rate limits show a "try again in N seconds" countdown.
  
 > **API only for now:** completing or cancelling a booking (`PATCH /api/bookings/:id/status`) and unlocking an account (`POST /api/admin/users/:id/unlock`) are implemented and tested, but have no button in the UI yet.
  
@@ -248,11 +230,11 @@ MongoDB through Mongoose, with money in whole cents.
  
 | Collection | Key fields and rules |
 |---|---|
-| **users** | `fullName`, `email` (unique), `passwordHash`, `role`, `status`, `preferredCurrency`, `twoFactor`. The hash and 2FA secret are `select: false`, so they never reach a response |
-| **gigs** | `freelancer`, `title`, `category`, `description`, `tags`, `images` (https only), `packages` (1 to 3), `status` (`draft`, `live`, `removed`, `deleted`) |
-| **bookings** | `reference`, `gig`, `client`, `freelancer`, `price`, `startDate`, `brief`, `status`. Stores a snapshot of the gig and package, so later edits never rewrite history |
+| **users** | `email` (unique), `passwordHash`, `role`, `status`, `preferredCurrency`, `twoFactor`. The hash and 2FA secret are `select: false`, so they never reach a response |
+| **gigs** | `freelancer`, `title`, `category`, `description`, `images` (https only), `packages` (1 to 3), `status` (`draft`, `live`, `removed`, `deleted`) |
+| **bookings** | `gig`, `client`, `freelancer`, `price`, `startDate`, `brief`, `status`, plus a snapshot of the gig and package so later edits never rewrite history |
 | **transactions** | One per booking (unique index): `amount`, `platformCutPercent`, `platformCutAmount`, `freelancerEarnings`, `status`. Money fields are immutable |
-| **reports** | `gig`, `reporter`, `reason`, `status`. A partial unique index allows one open report per person per gig |
+| **reports** | `gig`, `reporter`, `reason`, `status`. One open report per person per gig (partial unique index) |
 | **loginattempts** | Failed attempts per email address, with a TTL index so old failures expire |
  
 ## Security Design
@@ -376,7 +358,7 @@ A client books a package with `POST /api/bookings`; each booking creates exactly
 * Only clients can book. The request carries ids, a start date (a real date between tomorrow and a year ahead) and a brief, and **never a price**: the server reads it from the stored gig, so nobody can pay R50 for a R5 000 package.
 * Gigs that are drafts, deleted, removed or owned by a suspended freelancer return `404`.
 * Each transaction stores its own copy of the platform cut, worked out on the server in whole cents (rounded half up):
-
+  
 | Order amount | Platform cut |
 |---|---|
 | Below R1 000 | 5% |
@@ -419,7 +401,7 @@ All routes need an admin session. Responses never include password hashes, and e
 2. **Tax year:** 1 March to the end of February in South African time, named after the year it ends (1 March 2026 to 28 February 2027 is `2026/27`).
 3. **Projection:** `projected year = earned so far × days in the year ÷ days passed`. R20 000 earned in the first 73 of 365 days projects to R100 000.
 4. **Tax** on the projection comes from the SARS brackets below, minus the **primary rebate of R17 820**, never below zero (so nothing is owed on the first R99 000).
-5. **Set aside:** the yearly tax divided by 12 is the suggested monthly amount, and the share belonging to the days so far is the tax to date.
+5. **Set aside:** the yearly tax divided by 12 is the suggested monthly amount, and the share belonging to the days so far is the tax to date
 
 | Taxable income (R) | Tax (R) |
 |---|---|
@@ -435,7 +417,7 @@ Source: SARS [rates of tax for individuals](https://www.sars.gov.za/tax-rates/in
  
 **Worked example, a full year of R300 000:** 44 118 + 26% × (300 000 − 245 100) = 58 392, less the 17 820 rebate gives **R40 572** a year (13.5% effective).
  
-**Response fields:** `taxYear`, `taxYearLabel`, `periodStart`, `periodEnd`, `daysElapsed`, `daysInYear`, `paidBookings`, `grossBookings`, `platformCut`, `earnedToDate`, `projectedAnnualIncome`, `estimatedAnnualTax`, `estimatedTaxToDate`, `suggestedMonthlySetAside`, `effectiveRatePercent`, `marginalRatePercent`, `rebate`, `taxThreshold`, `belowThreshold`, `monthly` (twelve months, March to February), `assumptions` and `disclaimer`.
+**The response** holds the tax year, how far through it we are, paid bookings, gross, platform cut and `earnedToDate`, the projection, estimated annual tax, tax to date, `suggestedMonthlySetAside`, effective and marginal rates, the rebate and threshold, a `monthly` array (March to February), and the `assumptions` and `disclaimer` text.
  
 **What it does not do.** It is an estimate and says so in every answer. It assumes the freelancer is under 65 and ignores other income, deductions, medical credits and provisional tax. Early in a tax year a few bookings change the projection a lot.
  
@@ -454,18 +436,14 @@ Every important event is **one JSON line** (pino), so it can be searched, counte
 {"level":"warn","time":"2026-11-06T11:19:38.653Z","service":"hustlehub-api","requestId":"bf54ee90","ip":"172.20.0.1","event":"auth.account.locked","email":"gho••••@example.com","lockedUntil":"2026-11-06T11:34:38.640Z","maxAttempts":5}
 ```
  
-| Event | Logged when | Why it matters |
+| Events | Logged when | Why it matters |
 |---|---|---|
 | `http.request`, `http.client_error`, `http.server_error` | Every request (method, path, status, duration, user); errors with the `requestId` shown to the user | The baseline: a jump in 401s, 404s or 5xx shows scanning, an attack or a bug. Support finds a failure from the reference a user quotes |
-| `auth.register`, `auth.login.success`, `auth.login.failed`, `auth.login.suspended` | Every sign-up and login outcome (a failure says why, the caller is never told) | Brute force and credential stuffing show as many failures from one address or for one account |
-| `auth.account.locked`, `auth.login.blocked`, `auth.2fa.failed`, `auth.2fa.locked` | Lockouts and wrong 2FA codes | Proves the controls work and shows who is being targeted |
-| `auth.2fa.enabled`, `auth.2fa.disabled` | 2FA changes | Someone turning 2FA off is a sign of account takeover |
-| `auth.token.rejected`, `auth.access.suspended` | Forged, expired or half finished tokens; suspended accounts still using a token | Stolen tokens and attempts to skip the second factor |
+| `auth.register`, `auth.login.success`, `auth.login.failed`, `auth.login.suspended` | Every sign-up and login outcome (a failure says why, the caller is never told) | Brute force and credential stuffing show as many failures from one address or account |
+| `auth.account.locked`, `auth.login.blocked`, `auth.2fa.*`, `auth.token.rejected`, `auth.access.suspended` | Lockouts, 2FA changes and wrong codes, forged or half finished tokens, suspended accounts still using a token | Proves the controls work and shows who is being targeted. Someone turning 2FA off is a sign of takeover |
 | `security.access_denied`, `security.rate_limited` | A role or ownership check failed; a limiter refused a request | Privilege escalation, id guessing and floods are blocked by the controls, and this is where you see them |
-| `booking.created`, `booking.status_changed` | A booking is made, completed or cancelled, and by whom | The business audit trail for disputes |
-| `transaction.recorded`, `transaction.refunded`, `transaction.failed` | A simulated payment is recorded with its cut, refunded, or failed and rolled back | The money trail: totals reconcile against the admin report and a failure is never silent |
-| `admin.action` | An admin suspends, unlocks, removes a gig or dismisses a report | Audit trail for the most powerful role |
-| `server.*`, `config.weak`, `currency.provider` | Start, stop, unsafe configuration, a failing third party | Availability and configuration problems |
+| `booking.created`, `booking.status_changed`, `transaction.recorded`, `transaction.refunded`, `transaction.failed` | A booking is made, completed or cancelled; a simulated payment is recorded with its cut, refunded, or failed and rolled back | The audit and money trail: totals reconcile against the admin report and a failure is never silent |
+| `admin.action`, `server.*`, `config.weak`, `currency.provider` | Admin actions; start, stop and unsafe configuration; a failing third party | Audit trail for the most powerful role, plus availability and configuration problems |
  
 Inside a request every line also carries the `requestId` (returned as the `X-Request-Id` header) and the client `ip`, so all lines for one request can be found together.
  
@@ -586,24 +564,21 @@ How the review was done: every route was checked for validation, authentication 
 | **Information leaks:** errors and logs | Short errors with a request id, stack traces only in logs, redacted and masked logs | `logger` and `authEvents` tests |
 | **Vulnerable or insecure code and containers** | `npm audit`, Semgrep, Dependabot, pinned Actions, non root containers, internal only database | CI; `docker-smoke.sh` |
  
-**Found and fixed during the review** (the scan findings are in [Static Analysis](#static-analysis)): `JWT_SECRET` was never validated, so the placeholder in `.env.example` would have let anyone forge any token (now startup validation); login timing differed for unknown emails (dummy hash); behind the proxy every user shared one IP, so one person's rate limit applied to everybody (`TRUST_PROXY=1`); a 2FA pending token could have been accepted as a session (separate key and `purpose` claim).
+Besides the scan findings in [Static Analysis](#static-analysis), the review also fixed: no validation of `JWT_SECRET` (now checked at startup), login timing that differed for unknown emails (dummy hash), every user sharing one IP behind the proxy (`TRUST_PROXY=1`), and a 2FA pending token that could have been accepted as a session (separate key and `purpose` claim).
  
 **Known limitations**
-* Rate limit counters are per process in memory (Redis would be needed for several instances). Account lockout is in MongoDB, so it survives restarts.
-* A session token cannot be revoked before it expires (1 hour); a deleted or role changed account stops working at once because the user is reloaded each request.
-* The token is in `sessionStorage`, so XSS could read it; the CSP, escaping and sanitising reduce that risk (an HttpOnly cookie would need CSRF protection added).
+* Rate limit counters are per process in memory (Redis would be needed for several instances); account lockout is in MongoDB and survives restarts.
+* A session token cannot be revoked before it expires (1 hour), although a deleted or role changed account stops working at once. The token is in `sessionStorage`, so XSS could read it; the CSP, escaping and sanitising reduce that risk.
 * Registering with a taken email returns a conflict, which reveals that the address has an account (the register rate limit slows enumeration).
 * No 2FA recovery codes, email verification or password reset, because there is no email service.
-* Payments are simulated, so payment provider controls (PCI, signed webhooks) do not apply.
-* The CSP allows images from any https address so freelancers can link their own pictures.
-* Local development uses a MongoDB without a login and a self signed certificate; admin 2FA can be switched off by an environment setting for local work.
-* Logs contain IP addresses (personal information under POPIA), so a retention period should be set on the log platform before real use.
+* Payments are simulated, so payment provider controls (PCI, signed webhooks) do not apply. The CSP allows images from any https address so freelancers can link their own pictures.
+* Local development uses a MongoDB without a login and a self signed certificate. Logs contain IP addresses (personal information under POPIA), so set a retention period before real use.
 * No penetration test or dynamic scanner (DAST) was run.
-
  
 ## Video Demonstration
  
 - https://youtu.be/AMx83iDjQBk
+
 ## References
 Chiarelli, A. (2025). Demystifying JOSE, the JWT family: JWS, JWE, JWA, and JWK explained. [online] Auth0 - Blog. Available at: https://auth0.com/blog/demystifying-jose-jwt-family/ [Accessed 4 Sept. 2026].
  

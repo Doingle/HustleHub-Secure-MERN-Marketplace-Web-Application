@@ -1,14 +1,14 @@
 # syntax=docker/dockerfile:1
 
 # ---- stage 1: production dependencies only ----
-FROM node:22-slim AS deps
+FROM node:26-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 # npm ci installs exactly what the lockfile says and fails if it does not match package.json
 RUN npm ci --omit=dev
 
 # ---- stage 2: the runtime image ----
-FROM node:22-slim
+FROM node:26-slim
 ENV NODE_ENV=production
 WORKDIR /app
 
